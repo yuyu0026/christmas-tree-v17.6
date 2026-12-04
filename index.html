@@ -1062,8 +1062,8 @@
     (function buildToys() {
       const COUNT = 10;
       for (let i = 0; i < COUNT; i++) {
-        const y = 4.6 + ((i * 0.61803399 + 0.21) % 1) * (TREE.height - 8.4);
-        const a = i * 2.39996323 + 1.15;
+        const a = (i / COUNT) * Math.PI * 2 + 0.45;
+        const y = 5.0 + (((i * 4) % COUNT) + 0.5) / COUNT * (TREE.height - 9.0);
         addToy(i % 2 === 0 ? 'bear' : 'pig', y, a);
       }
     })();
@@ -1122,37 +1122,43 @@
       if (photos.length >= PHOTO_LIMIT) return false;
 
       const tex = polaroidTexture(img);
-      const w = 3.6 * (0.85 + Math.random() * 0.28);
+      const w = 3.3 * (0.85 + Math.random() * 0.24);
       const h = w * 1.21;
       const geo = new THREE.PlaneGeometry(w, h);
       const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
       const mesh = new THREE.Mesh(geo, mat);
 
-      const idx = photos.length;
-      const span = TREE.height - 7.0;
-      const y = 3.6 + ((idx * 0.61803399 + 0.13) % 1) * span + (Math.random() - 0.5) * 0.6;
-      const a = idx * 2.39996323 + 0.8 + (Math.random() - 0.5) * 0.5;
-      const r = radiusAt(y) + 0.55;
-
-      const base = new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
-      const dir = new THREE.Vector3(Math.cos(a) * 1.1, 0.35, Math.sin(a) * 1.1)
-        .normalize()
-        .multiplyScalar(4 + Math.random() * 7);
-
-      mesh.position.copy(base);
-      mesh.rotation.y = Math.PI / 2 - a;
-      mesh.rotation.z = (Math.random() - 0.5) * 0.28;
+      mesh.position.copy(new THREE.Vector3(0, TREE.height * 0.5, 0));
+      mesh.rotation.z = (Math.random() - 0.5) * 0.24;
       mesh.renderOrder = 2;
 
       photoGroup.add(mesh);
       photos.push({
         mesh: mesh,
-        base: base,
-        dir: dir,
+        base: new THREE.Vector3(),
+        dir: new THREE.Vector3(),
         baseRotZ: mesh.rotation.z,
         spin: (Math.random() - 0.5) * 0.9,
+        seed: Math.random(),
       });
+      relayoutPhotos();
       return true;
+    }
+
+    /* 每加一张就把全部照片重新均匀铺开：方位角等分 + 高度错位 */
+    function relayoutPhotos() {
+      const n = Math.max(photos.length, 1);
+      const span = TREE.height - 7.0;
+      photos.forEach(function (p, i) {
+        const y = 3.6 + ((i * 0.37 + 0.08) % 1) * span;
+        const a = (i / n) * Math.PI * 2 + 0.55;
+        const r = radiusAt(y) + 0.55;
+        p.base.set(Math.cos(a) * r, y, Math.sin(a) * r);
+        p.dir.set(Math.cos(a) * 1.1, 0.35, Math.sin(a) * 1.1)
+          .normalize()
+          .multiplyScalar(4 + p.seed * 7);
+        p.mesh.rotation.y = Math.PI / 2 - a;
+      });
     }
 
     function loadPhotoURL(url) {
