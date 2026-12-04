@@ -137,7 +137,7 @@
     position: fixed;
     top: calc(clamp(14px, 2.6vh, 30px) + env(safe-area-inset-top, 0px));
     left: calc(clamp(14px, 2.2vw, 30px) + env(safe-area-inset-left, 0px));
-    z-index: 5;
+    z-index: 7;
     pointer-events: none;
     text-align: left;
     transition: opacity 1.4s ease;
@@ -593,6 +593,12 @@
     })();
     const Q = IS_MOBILE ? 0.52 : 1;
     const QN = function (n) { return Math.max(200, Math.round(n * Q)); };
+
+    /* 竖屏（手机）时把镜头拉远、机位压低，让三位姑娘走动时留在画面里 */
+    const IS_PORTRAIT = window.innerHeight > window.innerWidth * 1.08;
+    const REST_RADIUS = IS_PORTRAIT ? 68 : 54;
+    const WANDER_MIN = IS_PORTRAIT ? 11.5 : 14;
+    const WANDER_SPAN = IS_PORTRAIT ? 7 : 12;
 
     const TREE = {
       height: 22,
@@ -3251,9 +3257,9 @@
       target: new THREE.Vector3(0, TREE.height * 0.48, 0),
       theta: 0.6,
       phi: 1.14,
-      radius: 54,
-      minRadius: 26,
-      maxRadius: 78,
+      radius: REST_RADIUS,
+      minRadius: 22,
+      maxRadius: 96,
       autoSpeed: 0.16,
       dragging: false,
       lastX: 0,
@@ -3276,8 +3282,8 @@
 
     function resetView() {
       orbit.theta = 0.6;
-      orbit.phi = 1.14;
-      orbit.radius = 54;
+      orbit.phi = IS_PORTRAIT ? 1.17 : 1.14;
+      orbit.radius = REST_RADIUS;
     }
 
     canvas.addEventListener('pointerdown', function (e) {
@@ -4358,9 +4364,9 @@
         introSpin = 0;
         introConverge = 0;
         materials.forEach(function (m) { m.uniforms.uConverge.value = 0; });
-        orbit.radius = 54;
-        orbit.phi = 1.14;
-        orbit.target.y = TREE.height * 0.48;
+        orbit.radius = REST_RADIUS;
+        orbit.phi = IS_PORTRAIT ? 1.17 : 1.14;
+        orbit.target.y = TREE.height * (IS_PORTRAIT ? 0.52 : 0.48);
         flashEl.style.opacity = '0';
         introGroup.visible = false;
         treeGroup.visible = true;
@@ -4874,7 +4880,7 @@
           }
         } else if (gs.timer <= 0) {
           const ang3 = gs.sector + (Math.random() - 0.5) * 1.8;
-          const rr3 = 14 + Math.random() * 12;
+          const rr3 = WANDER_MIN + Math.random() * WANDER_SPAN;
           gs.tx = Math.cos(ang3) * rr3;
           gs.tz = Math.sin(ang3) * rr3;
           gs.mode = 'walk';
@@ -5013,7 +5019,7 @@
           }
         } else if (ys.timer <= 0) {
           const ang = ys.sector + (Math.random() - 0.5) * 1.8;
-          const rr = 14 + Math.random() * 12;
+          const rr = WANDER_MIN + Math.random() * WANDER_SPAN;
           ys.tx = Math.cos(ang) * rr;
           ys.tz = Math.sin(ang) * rr;
           ys.mode = 'walk';
