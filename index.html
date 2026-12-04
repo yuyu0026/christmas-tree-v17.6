@@ -7,6 +7,14 @@
 <title>🎄 Christmas Tree · v17.6</title>
 <meta name="description" content="互动式 3D 粒子圣诞树：手势控制、照片画廊、背景音乐 · v17.6" />
 <style>
+  @font-face {
+    font-family: "Cinzel Decorative";
+    src: url("./assets/fonts/cinzel-decorative-700.woff2") format("woff2");
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+  }
+
   :root {
     --gold: #f6d98a;
     --gold-2: #fff3c9;
@@ -52,15 +60,17 @@
 
   .hud h1 {
     margin: 0;
-    font-size: clamp(26px, 4.6vw, 62px);
-    font-weight: 400;
-    letter-spacing: clamp(3px, .5vw, 9px);
-    text-transform: uppercase;
-    background: linear-gradient(180deg, var(--gold-2) 0%, var(--gold) 45%, #b98d3d 100%);
+    font-family: "Cinzel Decorative", "Georgia", "Songti SC", serif;
+    font-size: clamp(28px, 5.1vw, 70px);
+    font-weight: 700;
+    letter-spacing: .04em;
+    line-height: 1.08;
+    text-transform: none;
+    background: linear-gradient(180deg, #fff8e0 0%, var(--gold) 42%, #c99a48 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    filter: drop-shadow(0 0 26px rgba(246, 217, 138, .35));
+    filter: drop-shadow(0 0 30px rgba(246, 217, 138, .42)) drop-shadow(0 1px 0 rgba(90, 60, 10, .45));
   }
 
   .hud .sub {
@@ -232,10 +242,7 @@
 
   <header class="hud">
     <h1>Merry Christmas</h1>
-    <p class="sub">3D 粒子圣诞树 · Christmas Tree</p>
   </header>
-
-  <div class="badge">v17.6</div>
 
   <div class="gpanel" id="gpanel">
     <div class="stage">
@@ -248,14 +255,16 @@
   <div class="dock">
     <div class="buttons">
       <button class="btn" id="btnMusic" type="button">🔔 背景音乐</button>
+      <button class="btn" id="btnMusicAdd" type="button">🎵 加音乐</button>
       <button class="btn" id="btnGesture" type="button">🖐 手势控制</button>
       <button class="btn" id="btnPhoto" type="button">🖼 加照片</button>
     </div>
-    <div class="hint" id="hint">拖拽旋转 · 滚轮缩放 · 双击复位 · 空格键散开 / 聚拢</div>
+    <div class="hint" id="hint"></div>
   </div>
 
-  <div class="dropzone" id="dropzone">松手放照片，挂到树上</div>
+  <div class="dropzone" id="dropzone">松手放照片或音乐</div>
   <input type="file" id="filePicker" accept="image/*" multiple hidden />
+  <input type="file" id="musicPicker" accept="audio/*" hidden />
 
   <div id="loading">正在点亮圣诞树…</div>
 
@@ -932,6 +941,133 @@
     treeGroup.add(photoGroup);
     const photos = [];
 
+    /* ---------------------------- 小熊 & 小猪挂件 ---------------------------- */
+
+    const toyGroup = new THREE.Group();
+    treeGroup.add(toyGroup);
+    const toys = [];
+
+    scene.add(new THREE.AmbientLight(0xfff4e0, 2.0));
+    const toyKey = new THREE.DirectionalLight(0xfff0cf, 3.2);
+    toyKey.position.set(7, 20, 13);
+    scene.add(toyKey);
+    const toyRim = new THREE.DirectionalLight(0x9fc3ff, 1.05);
+    toyRim.position.set(-11, 13, -10);
+    scene.add(toyRim);
+
+    function toyMat(color, rough) {
+      return new THREE.MeshStandardMaterial({
+        color: color,
+        roughness: rough === undefined ? 0.72 : rough,
+        metalness: 0.04,
+        emissive: new THREE.Color(color).multiplyScalar(0.34),
+        emissiveIntensity: 1,
+      });
+    }
+
+    const MAT_BEAR = toyMat(0x8d5a34);
+    const MAT_BEAR_DARK = toyMat(0x6a4126);
+    const MAT_BEAR_MUZZLE = toyMat(0xdcb789);
+    const MAT_PIG = toyMat(0xf3a7b9);
+    const MAT_PIG_DARK = toyMat(0xe28fa3);
+    const MAT_PIG_SNOUT = toyMat(0xe995a8, 0.6);
+    const MAT_EYE = toyMat(0x241812, 0.45);
+    const MAT_STRING = toyMat(0x3a4a37, 0.95);
+
+    const SPH = new THREE.SphereGeometry(1, 16, 12);
+
+    function blob(parent, material, x, y, z, sx, sy, sz) {
+      const m = new THREE.Mesh(SPH, material);
+      m.position.set(x, y, z);
+      m.scale.set(sx, sy === undefined ? sx : sy, sz === undefined ? sx : sz);
+      parent.add(m);
+      return m;
+    }
+
+    function makeBear() {
+      const g = new THREE.Group();
+      blob(g, MAT_BEAR, 0, -0.5, 0, 0.62, 0.58, 0.55);
+      blob(g, MAT_BEAR, 0, 0.28, 0.02, 0.42);
+      blob(g, MAT_BEAR_DARK, -0.31, 0.55, 0, 0.17);
+      blob(g, MAT_BEAR_DARK, 0.31, 0.55, 0, 0.17);
+      blob(g, MAT_BEAR_MUZZLE, 0, 0.15, 0.31, 0.24, 0.2, 0.18);
+      blob(g, MAT_EYE, 0, 0.18, 0.48, 0.088);
+      blob(g, MAT_EYE, -0.16, 0.33, 0.37, 0.072);
+      blob(g, MAT_EYE, 0.16, 0.33, 0.37, 0.072);
+      blob(g, MAT_BEAR, -0.56, -0.46, 0.06, 0.19, 0.26, 0.19);
+      blob(g, MAT_BEAR, 0.56, -0.46, 0.06, 0.19, 0.26, 0.19);
+      blob(g, MAT_BEAR_DARK, -0.26, -1.02, 0.08, 0.22);
+      blob(g, MAT_BEAR_DARK, 0.26, -1.02, 0.08, 0.22);
+      return g;
+    }
+
+    function makePig() {
+      const g = new THREE.Group();
+      blob(g, MAT_PIG, 0, -0.5, 0, 0.66, 0.56, 0.56);
+      blob(g, MAT_PIG, 0, 0.26, 0.02, 0.42);
+      const earGeo = new THREE.ConeGeometry(0.16, 0.26, 5);
+      const earL = new THREE.Mesh(earGeo, MAT_PIG_DARK);
+      earL.position.set(-0.27, 0.55, 0.02);
+      earL.rotation.z = 0.55;
+      g.add(earL);
+      const earR = earL.clone();
+      earR.position.x = 0.27;
+      earR.rotation.z = -0.55;
+      g.add(earR);
+      const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.21, 0.17, 18), MAT_PIG_SNOUT);
+      snout.position.set(0, 0.15, 0.38);
+      snout.rotation.x = Math.PI / 2;
+      g.add(snout);
+      blob(g, MAT_EYE, -0.062, 0.15, 0.5, 0.045);
+      blob(g, MAT_EYE, 0.062, 0.15, 0.5, 0.045);
+      blob(g, MAT_EYE, -0.17, 0.32, 0.36, 0.075);
+      blob(g, MAT_EYE, 0.17, 0.32, 0.36, 0.075);
+      const tail = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.032, 8, 18), MAT_PIG_DARK);
+      tail.position.set(0, -0.44, -0.55);
+      tail.rotation.y = 0.5;
+      g.add(tail);
+      blob(g, MAT_PIG_DARK, -0.24, -1.0, 0.06, 0.17);
+      blob(g, MAT_PIG_DARK, 0.24, -1.0, 0.06, 0.17);
+      return g;
+    }
+
+    function addToy(kind, y, a) {
+      const g = new THREE.Group();
+      g.add(kind === 'bear' ? makeBear() : makePig());
+
+      const scale = 0.84 + Math.random() * 0.2;
+      g.scale.setScalar(scale);
+
+      const r = radiusAt(y) + 0.5;
+      const base = new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
+      g.position.copy(base);
+      g.rotation.y = Math.PI / 2 - a;
+
+      const string = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.62, 6), MAT_STRING);
+      string.position.set(0, 1.02, 0);
+      g.add(string);
+
+      toyGroup.add(g);
+      toys.push({
+        group: g,
+        base: base,
+        dir: new THREE.Vector3(Math.cos(a) * 1.1, 0.55, Math.sin(a) * 1.1)
+          .normalize()
+          .multiplyScalar(4.5 + Math.random() * 6),
+        phase: Math.random() * Math.PI * 2,
+        spin: (Math.random() - 0.5) * 1.1,
+      });
+    }
+
+    (function buildToys() {
+      const COUNT = 10;
+      for (let i = 0; i < COUNT; i++) {
+        const y = 4.6 + ((i * 0.61803399 + 0.21) % 1) * (TREE.height - 8.4);
+        const a = i * 2.39996323 + 1.15;
+        addToy(i % 2 === 0 ? 'bear' : 'pig', y, a);
+      }
+    })();
+
     function polaroidTexture(img) {
       const W = 512;
       const H = 620;
@@ -1184,7 +1320,43 @@
       nextTime: 0,
       index: 0,
       beat: 0,
+      el: null,
     };
+
+    /* 载入一首自己的音乐（本地文件或 music/1.mp3 之类的地址） */
+    function setTrack(url) {
+      if (audio.el) {
+        audio.el.pause();
+        audio.el.src = '';
+      }
+      const el = new window.Audio(url);
+      el.loop = true;
+      el.preload = 'auto';
+      el.volume = 0.8;
+      el.addEventListener('error', function () {
+        audio.el = null;
+      });
+      audio.el = el;
+      audio.playing = false;
+    }
+
+    /* 若仓库里有 music/1.(mp3|m4a|ogg|wav)，自动把它当默认曲目 */
+    async function autoLoadMusic() {
+      if (IS_FILE) return;
+      const exts = ['mp3', 'm4a', 'ogg', 'wav'];
+      for (let i = 0; i < exts.length; i++) {
+        const url = 'music/1.' + exts[i];
+        try {
+          const res = await fetch(url, { method: 'HEAD' });
+          if (res.ok) {
+            setTrack(url);
+            return;
+          }
+        } catch (err) {
+          /* 忽略，继续试下一个扩展名 */
+        }
+      }
+    }
 
     const BPM = 132;
     const BEAT = 60 / BPM;
@@ -1293,6 +1465,13 @@
     }
 
     function startMusic() {
+      if (audio.el) {
+        audio.el.currentTime = audio.el.currentTime || 0;
+        const p = audio.el.play();
+        if (p && p.catch) p.catch(function () {});
+        audio.playing = true;
+        return true;
+      }
       if (!audio.ctx && !audioInit()) {
         flashHint('这个浏览器不支持 WebAudio');
         return false;
@@ -1311,6 +1490,11 @@
     }
 
     function stopMusic() {
+      if (audio.el) {
+        audio.el.pause();
+        audio.playing = false;
+        return;
+      }
       if (!audio.ctx) return;
       audio.playing = false;
       window.clearInterval(audio.timer);
@@ -1531,9 +1715,11 @@
     /* ---------------------------- UI 交互 ---------------------------- */
 
     const btnMusic = document.getElementById('btnMusic');
+    const btnMusicAdd = document.getElementById('btnMusicAdd');
     const btnGesture = document.getElementById('btnGesture');
     const btnPhoto = document.getElementById('btnPhoto');
     const filePicker = document.getElementById('filePicker');
+    const musicPicker = document.getElementById('musicPicker');
     const dropzone = document.getElementById('dropzone');
 
     btnMusic.addEventListener('click', function () {
@@ -1553,6 +1739,23 @@
     });
 
     btnPhoto.addEventListener('click', function () { filePicker.click(); });
+
+    btnMusicAdd.addEventListener('click', function () { musicPicker.click(); });
+
+    musicPicker.addEventListener('change', function (e) {
+      const file = e.target.files && e.target.files[0];
+      musicPicker.value = '';
+      if (!file) return;
+      const wasPlaying = audio.playing;
+      setTrack(URL.createObjectURL(file));
+      if (wasPlaying) {
+        startMusic();
+      } else {
+        btnMusic.classList.remove('on');
+        btnMusic.textContent = '🔔 背景音乐';
+      }
+      flashHint('已换成你的音乐：' + file.name);
+    });
 
     filePicker.addEventListener('change', function (e) {
       addFiles(e.target.files);
@@ -1577,8 +1780,18 @@
       dragDepth = 0;
       dropzone.classList.remove('on');
       if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
-        addFiles(e.dataTransfer.files);
-        flashHint('照片已挂上圣诞树');
+        const files = e.dataTransfer.files;
+        const audioFile = Array.prototype.filter.call(files, function (f) {
+          return f.type && f.type.indexOf('audio/') === 0;
+        })[0];
+        if (audioFile) {
+          const wasPlaying = audio.playing;
+          setTrack(URL.createObjectURL(audioFile));
+          if (wasPlaying) startMusic();
+          flashHint('已换成你的音乐：' + audioFile.name);
+        }
+        addFiles(files);
+        if (photos.length) flashHint('已加进你的照片');
       }
     });
 
@@ -1622,6 +1835,18 @@
           camera.position.z - p.mesh.position.z
         ) + d * p.spin;
         p.mesh.rotation.z = p.baseRotZ + d * p.spin;
+      }
+
+      for (let k = 0; k < toys.length; k++) {
+        const toy = toys[k];
+        const g = toy.group;
+        g.position.copy(toy.base).addScaledVector(toy.dir, d);
+        g.rotation.y = Math.atan2(
+          camera.position.x - g.position.x,
+          camera.position.z - g.position.z
+        ) + d * toy.spin;
+        g.rotation.z = Math.sin(t * 0.85 + toy.phase) * 0.09 * (1 - d * 0.5);
+        g.rotation.x = Math.cos(t * 0.62 + toy.phase) * 0.06 * (1 - d * 0.5);
       }
 
       if (intro.active) {
@@ -1681,6 +1906,7 @@
     applyCamera();
     animate();
     autoLoadPhotos();
+    autoLoadMusic();
 
     if (IS_FILE) {
       flashHint('本地打开：用「加照片」选图；手势控制请用 https 访问', 5200);
