@@ -432,6 +432,31 @@
       text-align: center;
     }
   }
+
+  /* 小屏手机：标题、计时、按钮都再收一点 */
+  @media (max-width: 430px) {
+    .hud { top: calc(env(safe-area-inset-top, 0px) + 26px); padding: 0 12px; }
+    .hud h1 { font-size: clamp(30px, 10.6vw, 50px); line-height: 1.18; padding-top: 2px; }
+    .anni { top: calc(env(safe-area-inset-top, 0px) + 92px); }
+    .anni .nums { font-size: 18px; }
+    .hint { font-size: 10px; letter-spacing: .06em; }
+    .dock { gap: 8px; }
+    .dock-toggle { width: 40px; height: 40px; }
+  }
+
+  @media (max-width: 380px) {
+    .dock.open .buttons {
+      grid-template-columns: repeat(2, 1fr);
+      width: min(88vw, 300px);
+    }
+    .hud h1 { font-size: clamp(26px, 9.6vw, 40px); }
+  }
+
+  /* 触屏：按钮做大一点好按 */
+  @media (pointer: coarse) {
+    .btn { min-height: 40px; display: flex; align-items: center; justify-content: center; }
+    .dock-toggle { width: 40px; height: 40px; }
+  }
 /* ---------------- 飘浮的 Young Lee ---------------- */
   #floats {
     position: fixed;
@@ -560,12 +585,21 @@
        本版本用原生 three.js 重写，单页面即可运行
     ------------------------------------------------------------------ */
 
+    /* 手机 / 触屏小屏：粒子按比例减量，保证帧率 */
+    const IS_MOBILE = (function () {
+      const small = Math.min(window.innerWidth, window.innerHeight) < 820;
+      const touch = (navigator.maxTouchPoints || 0) > 1 || 'ontouchstart' in window;
+      return small && touch;
+    })();
+    const Q = IS_MOBILE ? 0.52 : 1;
+    const QN = function (n) { return Math.max(200, Math.round(n * Q)); };
+
     const TREE = {
       height: 22,
       radius: 9.0,
-      foliage: 32000,
-      lights: 620,
-      ornaments: 260,
+      foliage: QN(32000),
+      lights: Math.round(620 * (IS_MOBILE ? 0.6 : 1)),
+      ornaments: Math.round(260 * (IS_MOBILE ? 0.65 : 1)),
       turns: 15,
       sway: 0.45,
     };
@@ -578,11 +612,11 @@
     const canvas = document.getElementById('scene');
     const renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: true,
+      antialias: !IS_MOBILE,
       alpha: true,
       powerPreference: 'high-performance',
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.6 : 2));
     renderer.setSize(window.innerWidth, window.innerHeight, false);
     renderer.setClearColor(0x03050c, 0);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -898,7 +932,7 @@
     /* ---------------------------- 底部裙边 ---------------------------- */
 
     (function buildSkirt() {
-      const N = 9000;
+      const N = QN(9000);
       const pos = new Float32Array(N * 3);
       const col = new Float32Array(N * 3);
       const phase = new Float32Array(N);
@@ -936,7 +970,7 @@
     /* ---------------------------- 霜雪闪粉（树身外一层细密闪光） ---------------------------- */
 
     (function buildGlitter() {
-      const N = 7600;
+      const N = QN(7600);
       const pos = new Float32Array(N * 3);
       const col = new Float32Array(N * 3);
       const phase = new Float32Array(N);
@@ -1147,7 +1181,7 @@
     /* ---------------------------- 地面萤绿光点 ---------------------------- */
 
     (function buildGroundSparkles() {
-      const N = 12000;
+      const N = QN(12000);
       const pos = new Float32Array(N * 3);
       const col = new Float32Array(N * 3);
       const phase = new Float32Array(N);
@@ -1186,7 +1220,7 @@
     const SNOW_AREA = 78;
 
     (function buildSnow() {
-      const N = 1400;
+      const N = QN(1400);
       const pos = new Float32Array(N * 3);
       const col = new Float32Array(N * 3);
       const phase = new Float32Array(N);
@@ -1349,8 +1383,16 @@
       });
     }
 
-    const MAT_BEAR = toyMat(0x8d5a34);
-    const MAT_BEAR_DARK = toyMat(0x6a4126);
+    /* 绒毛专用材质：更哑光、自发光更低，形状的明暗才显出来，不像塑料壳 */
+    function furMat(color, rough, em) {
+      const m = toyMat(color, rough === undefined ? 0.94 : rough);
+      m.emissive = new THREE.Color(color).multiplyScalar(em === undefined ? 0.2 : em);
+      m.metalness = 0.02;
+      return m;
+    }
+
+    const MAT_BEAR = furMat(0x8d5a34, 0.92);
+    const MAT_BEAR_DARK = furMat(0x6a4126, 0.94);
     const MAT_BEAR_MUZZLE = toyMat(0xdcb789);
     const MAT_PIG = toyMat(0xf3a7b9);
     const MAT_PIG_DARK = toyMat(0xe28fa3);
@@ -1361,10 +1403,10 @@
     const MAT_BLUSH_PIG = toyMat(0xe86b8a, 0.92);
     const MAT_SCARF_BEAR = toyMat(0xd23b32, 0.88);
     const MAT_SCARF_PIG = toyMat(0x3fa89b, 0.88);
-    const MAT_FUR_WHITE = toyMat(0xf7f2e7, 0.88);
+    const MAT_FUR_WHITE = furMat(0xf7f2e7, 0.96);
     const MAT_FUR_PINK = toyMat(0xf0a9b4, 0.85);
-    const MAT_RP = toyMat(0xd2601f, 0.82);
-    const MAT_RP_DARK = toyMat(0x8c3711, 0.86);
+    const MAT_RP = furMat(0xd2601f, 0.93);
+    const MAT_RP_DARK = furMat(0x8c3711, 0.94);
     const MAT_CREAM = toyMat(0xf8e8d2, 0.8);
     const MAT_NOSE = toyMat(0xe07b8f, 0.6);
     const MAT_STRING = toyMat(0x3a4a37, 0.95);
@@ -1377,6 +1419,53 @@
       m.scale.set(sx, sy === undefined ? sx : sy, sz === undefined ? sx : sz);
       parent.add(m);
       return m;
+    }
+
+    const TUFT_GEO = new THREE.SphereGeometry(1, 9, 7);
+
+    /* 正常的圆润脸蛋：只把下半张脸轻轻收一点，不做尖下巴 */
+    function melonHeadGeo() {
+      const geo = new THREE.SphereGeometry(1, 26, 20);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+        if (y < 0) {
+          const k = 1 - Math.pow(-y, 1.5) * 0.14;
+          pos.setX(i, x * k);
+          pos.setZ(i, z * k);
+        }
+      }
+      geo.computeVertexNormals();
+      return geo;
+    }
+    const MELON = melonHeadGeo();
+    let _furSeed = 1337;
+    function _furRnd() {
+      _furSeed = (_furSeed * 9301 + 49297) % 233280;
+      return _furSeed / 233280;
+    }
+
+    /* 在椭球表面撒一圈小绒球，把光滑的塑料轮廓打毛，看着毛茸茸 */
+    function furShell(parent, mat, cx, cy, cz, sx, sy, sz, count, size, guardFace) {
+      const ga = Math.PI * (3 - Math.sqrt(5));
+      for (let i = 0; i < count; i++) {
+        const yy = 1 - (i + 0.5) / count * 2;
+        const rr = Math.sqrt(Math.max(0, 1 - yy * yy));
+        const ang = ga * i + _furRnd() * 0.5;
+        const dx = Math.cos(ang) * rr, dz = Math.sin(ang) * rr;
+        /* 脸上留白：眼睛、鼻子那一块不长毛 */
+        if (guardFace && dz > 0.3 && yy < 0.55) continue;
+        const m = new THREE.Mesh(TUFT_GEO, mat);
+        m.position.set(
+          cx + dx * sx * 0.96,
+          cy + yy * sy * 0.96,
+          cz + dz * sz * 0.96
+        );
+        const sc = size * (0.6 + _furRnd() * 0.85);
+        m.scale.set(sc, sc * (0.7 + _furRnd() * 0.7), sc * (0.8 + _furRnd() * 0.6));
+        m.rotation.set(_furRnd() * 3.1, _furRnd() * 3.1, _furRnd() * 3.1);
+        parent.add(m);
+      }
     }
 
     function smileMesh(radius, mat) {
@@ -1397,12 +1486,14 @@
       g.add(tail);
     }
 
-    function makeBear(scarfMat) {
+    function makeBear(scarfMat, fluffy) {
       const g = new THREE.Group();
 
       /* 身体 + 头（头略大更幼态） */
       blob(g, MAT_BEAR, 0, -0.52, 0, 0.64, 0.58, 0.56);
       blob(g, MAT_BEAR, 0, 0.3, 0.02, 0.47);
+      if (fluffy) {
+      }
 
       /* 耳朵 + 粉嫩内耳 */
       blob(g, MAT_BEAR_DARK, -0.34, 0.62, 0, 0.185);
@@ -1493,11 +1584,17 @@
     function limb(parent, mat, x, y, z, len, rTop, rBot) {
       const pivot = new THREE.Group();
       pivot.position.set(x, y, z);
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, len, 10), mat);
+      /* 圆滚滚的肉腿：胶囊代替硬邦邦的圆柱 */
+      const r = (rTop + rBot) * 0.5;
+      const m = new THREE.Mesh(
+        new THREE.CapsuleGeometry(r * 0.95, Math.max(0.02, len - r * 1.9), 5, 12),
+        mat
+      );
       m.position.y = -len / 2;
       pivot.add(m);
-      const foot = new THREE.Mesh(new THREE.SphereGeometry(rBot * 1.25, 12, 10), mat);
-      foot.scale.set(1.15, 0.62, 1.5);
+      /* 爪：一团软肉，不再是圆锥 */
+      const foot = new THREE.Mesh(new THREE.SphereGeometry(rBot * 1.28, 12, 9), mat);
+      foot.scale.set(1.12, 0.72, 1.42);
       foot.position.set(0, -len, rBot * 0.5);
       pivot.add(foot);
       parent.add(pivot);
@@ -1511,6 +1608,7 @@
       blob(g, MAT_FUR_WHITE, 0, 0.76, -0.34, 0.34, 0.37, 0.43);
       blob(g, MAT_FUR_WHITE, 0, 0.74, 0.06, 0.3, 0.33, 0.44);
       blob(g, MAT_FUR_WHITE, 0, 0.72, 0.44, 0.21, 0.24, 0.23);
+      /* 一层绒毛，把轮廓打软 */
 
       /* 头 + 口鼻 */
       const head = new THREE.Group();
@@ -1531,6 +1629,8 @@
       earR.position.x = 0.13;
       earR.rotation.z = -0.1;
       head.add(earR);
+
+      /* 头也毛一点点 */
 
       /* 眼睛 + 高光 */
       blob(head, MAT_EYE, -0.16, 0.09, 0.24, 0.068);
@@ -1649,6 +1749,1260 @@
           yaw: Math.random() * 6.283,
         });
       });
+    })();
+
+    /* ---------------- 大熊猫幼崽：在地上慢慢爬，有的会滚来滚去 ---------------- */
+    const MAT_PW = furMat(0xf9f7f2, 0.95);
+    const MAT_PK = furMat(0x2c3038, 0.9, 0.16);
+    const MAT_PPK = toyMat(0xdfae9a, 0.92);
+
+    function makePandaCub() {
+      const g = new THREE.Group();
+
+      /* 白身子：屁股圆、胸前略窄 */
+      blob(g, MAT_PW, 0, 0.6, -0.26, 0.36, 0.33, 0.4);
+      blob(g, MAT_PW, 0, 0.62, 0.1, 0.32, 0.3, 0.34);
+      /* 肩背那条黑 */
+      blob(g, MAT_PK, 0, 0.7, 0.04, 0.33, 0.2, 0.22);
+      /* 小白尾巴 */
+      blob(g, MAT_PW, 0, 0.68, -0.6, 0.1);
+
+      /* 头 */
+      const head = new THREE.Group();
+      head.position.set(0, 0.84, 0.42);
+      g.add(head);
+      blob(head, MAT_PW, 0, 0.06, 0, 0.31, 0.29, 0.29);
+      /* 黑耳朵 */
+      blob(head, MAT_PK, -0.24, 0.255, -0.02, 0.115);
+      blob(head, MAT_PK, 0.24, 0.255, -0.02, 0.115);
+      /* 黑眼圈（斜椭圆） */
+      const pL = blob(head, MAT_PK, -0.142, 0.045, 0.2, 0.098, 0.125, 0.07);
+      pL.rotation.z = 0.4;
+      const pR = blob(head, MAT_PK, 0.142, 0.045, 0.2, 0.098, 0.125, 0.07);
+      pR.rotation.z = -0.4;
+      /* 眼睛 + 高光 */
+      blob(head, MAT_EYE_W, -0.134, 0.048, 0.262, 0.048, 0.056, 0.03);
+      blob(head, MAT_EYE_W, 0.134, 0.048, 0.262, 0.048, 0.056, 0.03);
+      blob(head, MAT_EYE, -0.134, 0.044, 0.286, 0.028);
+      blob(head, MAT_EYE, 0.134, 0.044, 0.286, 0.028);
+      /* 鼻子、嘴 */
+      blob(head, MAT_EYE, 0, -0.085, 0.27, 0.055, 0.038, 0.035);
+      const psmile = smileMesh(0.055, MAT_EYE);
+      psmile.position.set(0, -0.115, 0.275);
+      head.add(psmile);
+      /* 腮红 */
+      blob(head, MAT_PPK, -0.245, -0.05, 0.16, 0.055, 0.038, 0.03);
+      blob(head, MAT_PPK, 0.245, -0.05, 0.16, 0.055, 0.038, 0.03);
+
+      /* 四条黑腿 */
+      const legs = [];
+      legs.push(limb(g, MAT_PK, 0.22, 0.42, 0.3, 0.4, 0.088, 0.078));
+      legs.push(limb(g, MAT_PK, -0.22, 0.42, 0.3, 0.4, 0.088, 0.078));
+      legs.push(limb(g, MAT_PK, 0.24, 0.42, -0.36, 0.4, 0.095, 0.082));
+      legs.push(limb(g, MAT_PK, -0.24, 0.42, -0.36, 0.4, 0.095, 0.082));
+
+      g.userData.legs = [
+        { pivot: legs[0], phase: 0 },
+        { pivot: legs[1], phase: Math.PI },
+        { pivot: legs[2], phase: Math.PI },
+        { pivot: legs[3], phase: 0 },
+      ];
+      g.userData.head = head;
+      return g;
+    }
+
+    const pandas = [];
+
+    (function buildPandas() {
+      /* 起步位置按方位角拉开，绕着树一圈，谁也不挤谁 */
+      const plan = [
+        [17.2, 1.92, 'crawl'],
+        [23.4, 3.34, 'crawl'],
+        [27.2, 4.92, 'crawl'],
+        [20.2, 6.18, 'crawl'],
+      ];
+      plan.forEach(function (p, i) {
+        const holder = new THREE.Group();
+        const spin = new THREE.Group();
+        const g = makePandaCub();
+        g.scale.setScalar(0.8);
+        spin.add(g);
+        holder.add(spin);
+        critterGroup.add(holder);
+
+        const r0 = p[0], a0 = p[1];
+        holder.position.set(Math.cos(a0) * r0, 0, Math.sin(a0) * r0);
+        const yaw = Math.atan2(-Math.sin(a0), Math.cos(a0));
+        holder.rotation.y = yaw;
+
+        pandas.push({
+          holder: holder, spin: spin, model: g,
+          home: a0, band: r0,
+          x: holder.position.x, z: holder.position.z,
+          yaw: yaw, tx: holder.position.x, tz: holder.position.z,
+          mode: p[2], timer: 1.4 + i * 0.8, cooldown: 1.2 + i * 0.6,
+          gait: 5.6 + Math.random() * 1.4,
+          rollV: 6.0 + Math.random() * 1.8,
+          legAmt: 0,
+        });
+      });
+    })();
+
+    /* ---------------- 草地上的小熊：仰面躺平、周身发光、肚子呼吸 ---------------- */
+    const lyingBear = new THREE.Group();
+    let bearBody = null, bearBelly = null, bearHalo = null, bearAura = null, bearLight = null;
+    const bearMotes = [];
+    const bearBreath = [];
+    let grassMesh = null, grassMaterial = null;
+
+    (function buildLyingBear() {
+      /* 一张柔光贴图：地面光晕、空气光雾、萤火共用 */
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = 128;
+      const cx = cv.getContext('2d');
+      const rg = cx.createRadialGradient(64, 64, 1, 64, 64, 63);
+      rg.addColorStop(0, 'rgba(255,246,220,0.95)');
+      rg.addColorStop(0.24, 'rgba(255,208,130,0.5)');
+      rg.addColorStop(0.56, 'rgba(170,255,206,0.17)');
+      rg.addColorStop(1, 'rgba(150,255,195,0)');
+      cx.fillStyle = rg;
+      cx.fillRect(0, 0, 128, 128);
+      const glowTex = new THREE.CanvasTexture(cv);
+
+      const bear = makeBear(MAT_SCARF_BEAR, true);
+      bear.scale.set(1.34, 1.16, 1.34);        /* 横向堆肉，肉嘟嘟 */
+      bear.rotation.x = -Math.PI / 2 + 0.26;   /* 仰面躺平，头微微抬起 */
+      bear.position.y = 0.5;                   /* 趴在草堆上，微微陷进去 */
+      lyingBear.add(bear);
+
+      bearBody = bear.children[0];
+      /* 肚皮上一块浅绒毛，呼吸时鼓起 */
+      bearBelly = blob(bear, toyMat(0xe9cfa6, 0.88), 0, -0.5, 0.46, 0.35, 0.33, 0.13);
+
+      /* 身下一小片柔边阴影，把它压在地面上（不留硬边） */
+      const shCv = document.createElement('canvas');
+      shCv.width = shCv.height = 96;
+      const shx = shCv.getContext('2d');
+      const shg = shx.createRadialGradient(48, 48, 2, 48, 48, 46);
+      shg.addColorStop(0, 'rgba(2,10,6,0.72)');
+      shg.addColorStop(0.55, 'rgba(2,10,6,0.34)');
+      shg.addColorStop(1, 'rgba(2,10,6,0)');
+      shx.fillStyle = shg;
+      shx.fillRect(0, 0, 96, 96);
+      const shadowTex = new THREE.CanvasTexture(shCv);
+
+      const shadow = new THREE.Mesh(
+        new THREE.PlaneGeometry(4.6, 4.6),
+        new THREE.MeshBasicMaterial({
+          map: shadowTex, transparent: true, opacity: 0.5, depthWrite: false,
+        })
+      );
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.position.y = 0.03;
+      lyingBear.add(shadow);
+
+      /* 身下一圈暖金偏萤绿的光晕 */
+      bearHalo = new THREE.Mesh(
+        new THREE.CircleGeometry(5.6, 48),
+        new THREE.MeshBasicMaterial({
+          map: glowTex, transparent: true, opacity: 0.72,
+          blending: THREE.AdditiveBlending, depthWrite: false,
+        })
+      );
+      bearHalo.rotation.x = -Math.PI / 2;
+      bearHalo.position.y = 0.05;
+      lyingBear.add(bearHalo);
+
+      /* 浮在身上的光雾 */
+      bearAura = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTex, transparent: true, opacity: 0.4,
+        blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      bearAura.scale.setScalar(6.4);
+      bearAura.position.set(0, 1.0, 0);
+      lyingBear.add(bearAura);
+
+      /* 真灯：把周围草地也照出一圈暖光 */
+      bearLight = new THREE.PointLight(0xffcf8a, 22, 20, 2);
+      bearLight.position.set(0, 1.3, 0);
+      lyingBear.add(bearLight);
+
+      /* ---- 一片草窝：中间被压出很浅的坑，四周软草堆起来把他围住 ---- */
+      const GRASS_R = 5.9;
+
+      /* 柔软的细草：全部叶片合成一个几何体，风在顶点着色器里吹，几乎没有开销 */
+      const BLADES = IS_MOBILE ? 4200 : 9000;
+      const gPos = [], gCol = [], gSway = [], gPhase = [], bladeIdx = [];
+      const cBase = new THREE.Color(0x2b5530);
+      const cTip = new THREE.Color(0x9dcb78);
+      const tmpC = new THREE.Color();
+
+      for (let i = 0; i < BLADES; i++) {
+        const th = Math.random() * Math.PI * 2;
+        /* 七成草集中在他身边那一圈，堆成一堆；其余铺开接上草地 */
+        const rr = Math.random() < 0.72
+          ? 1.3 + Math.pow(Math.random(), 0.75) * 2.9
+          : Math.sqrt(Math.random()) * GRASS_R;
+
+        /* 外圈逐渐稀疏，和远处草地自然接上，不留硬边 */
+        if (rr > GRASS_R * 0.72 && Math.random() < (rr / GRASS_R - 0.72) * 1.9) continue;
+
+        const hx = Math.cos(th), hz = Math.sin(th);
+        /* 高度：身下被压平，身边一圈堆得最高，往外逐渐矮掉直至消失 */
+        const rim = Math.exp(-Math.pow((rr - 2.55) / 1.05, 2));
+        let h = 0.30 + rim * 1.28 + Math.random() * 0.26;
+        if (rr < 1.4) h *= 0.14;
+        else if (rr < 2.0) h *= 0.44;
+        const edge = 1 - THREE.MathUtils.smoothstep(rr, GRASS_R * 0.7, GRASS_R);
+        h *= 0.1 + 0.9 * edge;
+        if (h < 0.1) continue;
+
+        /* 每根草都有自己的弯：坑里的向外倒伏，外圈轻轻歪 */
+        const bend = (rr < 2.8 ? 0.5 + Math.random() * 0.25 : 0.14 + Math.random() * 0.22) * h;
+        const w0 = 0.011 + Math.random() * 0.009;      /* 非常细 */
+        const ph = Math.random() * 6.283;
+        tmpC.copy(cBase).lerp(cTip, 0.35 + Math.random() * 0.5);
+
+        const rows = [0, 0.42, 0.74, 1.0];
+        const vbase = gPos.length / 3;
+        const verts = [];
+        for (let ri = 0; ri < rows.length; ri++) {
+          const tt = rows[ri];
+          const cx = hx * rr + hx * bend * tt * tt;
+          const cz = hz * rr + hz * bend * tt * tt;
+          const cy = h * tt;
+          const w = w0 * (1 - tt * 0.92);
+          /* 叶片平面：横向偏移取切线方向 */
+          verts.push([cx - hz * w, cy, cz + hx * w], [cx + hz * w, cy, cz - hx * w]);
+        }
+        for (let ri = 0; ri < rows.length; ri++) {
+          for (let s = 0; s < 2; s++) {
+            const v = verts[ri * 2 + s];
+            gPos.push(v[0], v[1], v[2]);
+            const shade = 0.62 + 0.38 * rows[ri];
+            gCol.push(tmpC.r * shade, tmpC.g * shade, tmpC.b * shade);
+            gSway.push(Math.pow(rows[ri], 1.6));
+            gPhase.push(ph);
+          }
+        }
+        /* 连成四边形 */
+        for (let ri = 0; ri < rows.length - 1; ri++) {
+          const a = vbase + ri * 2, b = a + 1, c = a + 2, d2 = a + 3;
+          bladeIdx.push(a, b, d2, a, d2, c);
+        }
+      }
+
+      const grassGeo = new THREE.BufferGeometry();
+      grassGeo.setAttribute('position', new THREE.Float32BufferAttribute(gPos, 3));
+      grassGeo.setAttribute('aColor', new THREE.Float32BufferAttribute(gCol, 3));
+      grassGeo.setAttribute('aSway', new THREE.Float32BufferAttribute(gSway, 1));
+      grassGeo.setAttribute('aPhase', new THREE.Float32BufferAttribute(gPhase, 1));
+      grassGeo.setIndex(bladeIdx);
+      grassGeo.computeVertexNormals();
+
+      grassMaterial = new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+          uWind: { value: new THREE.Vector2(0.82, 0.57) },
+        },
+        vertexShader: [
+          'attribute vec3 aColor;',
+          'attribute float aSway;',
+          'attribute float aPhase;',
+          'uniform float uTime;',
+          'uniform vec2 uWind;',
+          'varying vec3 vCol;',
+          'void main() {',
+          '  vCol = aColor;',
+          '  vec3 p = position;',
+          '  float s = sin(uTime * 1.35 + aPhase) * 0.62 + sin(uTime * 0.66 + aPhase * 1.9) * 0.38;',
+          '  p.x += uWind.x * s * aSway * 0.17;',
+          '  p.z += uWind.y * s * aSway * 0.17;',
+          '  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);',
+          '}',
+        ].join('\n'),
+        fragmentShader: [
+          'varying vec3 vCol;',
+          'void main() { gl_FragColor = vec4(vCol, 1.0); }',
+        ].join('\n'),
+        side: THREE.DoubleSide,
+      });
+
+      grassMesh = new THREE.Mesh(grassGeo, grassMaterial);
+      grassMesh.frustumCulled = false;
+      lyingBear.add(grassMesh);
+
+      /* 身边缓缓升起的小光点 */
+      for (let i = 0; i < 12; i++) {
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: glowTex, transparent: true, opacity: 0.6,
+          blending: THREE.AdditiveBlending, depthWrite: false,
+        }));
+        sp.scale.setScalar(0.7);
+        lyingBear.add(sp);
+        bearMotes.push({
+          sp: sp,
+          ang: Math.random() * Math.PI * 2,
+          rad: 1.5 + Math.random() * 2.6,
+          spd: 0.12 + Math.random() * 0.16,
+          spin: (Math.random() - 0.5) * 0.5,
+          ph: Math.random(),
+          size: 0.45 + Math.random() * 0.55,
+        });
+      }
+
+      /* 呼出来的白气：一小团一小团从鼻子往上飘 */
+      const bcv = document.createElement('canvas');
+      bcv.width = bcv.height = 96;
+      const bcx = bcv.getContext('2d');
+      const bgGrad = bcx.createRadialGradient(48, 48, 1, 48, 48, 46);
+      bgGrad.addColorStop(0, 'rgba(255,255,255,0.88)');
+      bgGrad.addColorStop(0.38, 'rgba(240,248,255,0.46)');
+      bgGrad.addColorStop(0.74, 'rgba(224,239,255,0.14)');
+      bgGrad.addColorStop(1, 'rgba(210,232,255,0)');
+      bcx.fillStyle = bgGrad;
+      bcx.fillRect(0, 0, 96, 96);
+      const breathTex = new THREE.CanvasTexture(bcv);
+
+      /* 一次呼吸里连着吐三四小口，吐完就停，等下一口气 */
+      const puffOffsets = [0.04, 0.24, 0.44, 0.66];
+      for (let i = 0; i < puffOffsets.length; i++) {
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: breathTex, transparent: true, opacity: 0,
+          depthWrite: false, depthTest: true,
+        }));
+        sp.scale.setScalar(0.3);
+        lyingBear.add(sp);
+        bearBreath.push({
+          sp: sp,
+          offset: puffOffsets[i],
+          life: 1.85,
+          drift: (Math.random() - 0.5) * 0.85,
+          sw: Math.random() * 6.283,
+          size: 0.82 + Math.random() * 0.35,
+        });
+      }
+
+      lyingBear.position.set(-11.6, 0, 10.4);
+      lyingBear.rotation.y = -0.62;
+      lyingBear.visible = false;
+      scene.add(lyingBear);
+    })();
+
+    /* ---------------- 草地上的小公主：白裙红花、黑发盘髻、红花簪 ---------------- */
+    const princess = new THREE.Group();
+    let princessHead = null, princessBody = null, princessArm = null;
+    const princessState = { mode: 'idle', timer: 3.2, tx: 0, tz: 0, yaw: 0.72, bob: 0, pet: 0 };
+
+    (function buildPrincess() {
+      const SKIN = toyMat(0xf6d6c0, 0.62);
+      const SKIN_SH = toyMat(0xe6b7a0, 0.7);
+      const HAIR = toyMat(0x1a1418, 0.52);
+      const WHITE = toyMat(0xf4f5f9, 0.68);
+      const RED = toyMat(0xc22f3a, 0.58);
+      const GOLD = toyMat(0xe6c069, 0.4);
+      const LIP = toyMat(0xd05a63, 0.55);
+
+      /* 白裙上的红花：用画布生成一张花纹 */
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = 256;
+      const cx = cv.getContext('2d');
+      cx.fillStyle = '#f7f7fb';
+      cx.fillRect(0, 0, 256, 256);
+      const flower = function (fx, fy, s, rot) {
+        cx.save();
+        cx.translate(fx, fy);
+        cx.rotate(rot);
+        cx.fillStyle = '#c8303c';
+        for (let p = 0; p < 5; p++) {
+          cx.beginPath();
+          cx.ellipse(Math.cos(p * 1.256) * s * 0.62, Math.sin(p * 1.256) * s * 0.62, s * 0.48, s * 0.4, p * 1.256, 0, 6.283);
+          cx.fill();
+        }
+        cx.fillStyle = '#8f1d28';
+        cx.beginPath();
+        cx.arc(0, 0, s * 0.26, 0, 6.283);
+        cx.fill();
+        /* 细枝 */
+        cx.strokeStyle = '#b8564f';
+        cx.lineWidth = Math.max(1, s * 0.09);
+        cx.beginPath();
+        cx.moveTo(0, s * 0.3);
+        cx.quadraticCurveTo(s * 0.5, s * 1.2, s * 0.1, s * 1.9);
+        cx.stroke();
+        cx.restore();
+      };
+      for (let i = 0; i < 22; i++) {
+        flower(
+          Math.random() * 256,
+          Math.random() * 256,
+          7 + Math.random() * 9,
+          Math.random() * 6.283
+        );
+      }
+      const floralTex = new THREE.CanvasTexture(cv);
+      floralTex.wrapS = floralTex.wrapT = THREE.RepeatWrapping;
+      floralTex.repeat.set(2, 1.4);
+      floralTex.anisotropy = 4;
+
+      const floralMat = new THREE.MeshStandardMaterial({
+        map: floralTex, roughness: 0.8, metalness: 0.02,
+        emissive: new THREE.Color(0x161620), emissiveIntensity: 0.55,
+      });
+
+      const g = new THREE.Group();
+      const SILVER = new THREE.MeshStandardMaterial({
+        color: 0xdfe4ec, roughness: 0.34, metalness: 0.72,
+        emissive: new THREE.Color(0x2a2f38), emissiveIntensity: 0.5,
+      });
+      const BLACKBEAD = new THREE.MeshStandardMaterial({
+        color: 0x14161a, roughness: 0.3, metalness: 0.25,
+        emissive: new THREE.Color(0x0a0b0d), emissiveIntensity: 0.6,
+      });
+
+      /* —— 韩服长裙：高腰、钟形，从胸下散开 —— */
+      floralMat.side = THREE.DoubleSide;
+      const skirtProfile = [
+        [0.72, 0.02], [0.705, 0.14], [0.655, 0.40], [0.585, 0.72],
+        [0.50, 1.04], [0.415, 1.34], [0.345, 1.62], [0.302, 1.86],
+        [0.288, 2.02], [0.285, 2.08],
+      ].map(function (q) { return new THREE.Vector2(q[0], q[1]); });
+      const skirt = new THREE.Mesh(new THREE.LatheGeometry(skirtProfile, 44), floralMat);
+      g.add(skirt);
+      /* 裙摆的红色包边 */
+      const hem = new THREE.Mesh(new THREE.TorusGeometry(0.717, 0.026, 8, 44), RED);
+      hem.rotation.x = Math.PI / 2;
+      hem.position.y = 0.028;
+      g.add(hem);
+      /* 腰头：高腰处收一圈 */
+      const waist = new THREE.Mesh(new THREE.TorusGeometry(0.286, 0.024, 8, 34), WHITE);
+      waist.rotation.x = Math.PI / 2;
+      waist.position.y = 2.06;
+      g.add(waist);
+      const waistRed = new THREE.Mesh(new THREE.TorusGeometry(0.292, 0.014, 8, 34), RED);
+      waistRed.rotation.x = Math.PI / 2;
+      waistRed.position.y = 2.032;
+      g.add(waistRed);
+
+      /* —— 短上衣（저고리）：极短、贴身，比裙腰窄，看得出腰 —— */
+      const bodice = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.162, 0.196, 0.38, 26, 1, true),
+        floralMat
+      );
+      bodice.position.y = 2.25;
+      g.add(bodice);
+      /* 下摆压住裙腰的一圈白边 */
+      const bodiceHem = new THREE.Mesh(new THREE.TorusGeometry(0.198, 0.02, 8, 30), WHITE);
+      bodiceHem.rotation.x = Math.PI / 2;
+      bodiceHem.position.y = 2.065;
+      g.add(bodiceHem);
+
+      /* 前襟两片交叠的红边（깃） */
+      const lapelL = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.34, 0.014), RED);
+      lapelL.position.set(-0.042, 2.26, 0.163);
+      lapelL.rotation.z = -0.09;
+      g.add(lapelL);
+      const lapelR = lapelL.clone();
+      lapelR.position.x = 0.042;
+      lapelR.rotation.z = 0.09;
+      g.add(lapelR);
+      /* 领口：白领 + 一道红边 */
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.128, 0.024, 8, 28), WHITE);
+      collar.rotation.x = Math.PI / 2;
+      collar.position.y = 2.42;
+      g.add(collar);
+      const collarRed = new THREE.Mesh(new THREE.TorusGeometry(0.133, 0.011, 8, 28), RED);
+      collarRed.rotation.x = Math.PI / 2;
+      collarRed.position.y = 2.44;
+      g.add(collarRed);
+
+      /* 胸前红飘带（고름）：两条长带子落到裙子上 */
+      const knot = new THREE.Mesh(SPH, RED);
+      knot.scale.set(0.045, 0.038, 0.028);
+      knot.position.set(0.018, 2.3, 0.176);
+      g.add(knot);
+      const ribbonA = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.7, 0.01), RED);
+      ribbonA.position.set(0.05, 1.9, 0.25);
+      ribbonA.rotation.x = -0.16;
+      ribbonA.rotation.z = 0.03;
+      g.add(ribbonA);
+      const ribbonB = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.46, 0.009), RED);
+      ribbonB.position.set(-0.015, 1.98, 0.235);
+      ribbonB.rotation.x = -0.14;
+      ribbonB.rotation.z = -0.05;
+      g.add(ribbonB);
+
+      /* —— 袖子：装袖，顺着胳膊垂下来，袖口微张 —— */
+      blob(g, WHITE, -0.185, 2.44, 0.005, 0.088, 0.072, 0.082);
+      blob(g, WHITE, 0.185, 2.44, 0.005, 0.088, 0.072, 0.082);
+      const sleeveL = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.075, 0.142, 0.72, 16, 1, true),
+        floralMat
+      );
+      sleeveL.position.set(-0.205, 2.08, 0.01);
+      sleeveL.rotation.z = 0.2;
+      sleeveL.rotation.x = 0.04;
+      g.add(sleeveL);
+
+      const armR = new THREE.Group();
+      armR.position.set(0.198, 2.44, 0);
+      const sleeveR = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.075, 0.142, 0.72, 16, 1, true),
+        floralMat
+      );
+      sleeveR.position.set(0.0, -0.38, 0.01);
+      sleeveR.rotation.z = -0.2;
+      armR.add(sleeveR);
+      /* 袖口露出的手 */
+      blob(armR, SKIN, 0.1, -0.78, 0.02, 0.045, 0.062, 0.036);
+      g.add(armR);
+      princessArm = armR;
+
+      /* 另一只手叠在身前 */
+      blob(g, SKIN, -0.015, 2.2, 0.19, 0.05, 0.038, 0.032);
+
+      /* —— 脖子、头：细长脖颈，头小，显高挑 —— */
+      blob(g, SKIN_SH, 0, 2.45, 0, 0.072, 0.09, 0.07);
+      const head = new THREE.Mesh(MELON, SKIN);
+      head.scale.set(0.196, 0.232, 0.194);
+      head.position.set(0, 2.79, 0.01);
+      g.add(head);
+      princessHead = head;
+
+      /* —— 头发：贴头皮往后梳、中分，后脑一个低发髻 —— */
+      const hairBack = new THREE.Mesh(SPH, HAIR);
+      hairBack.scale.set(0.216, 0.236, 0.183);
+      hairBack.position.set(0, 2.80, -0.085);
+      g.add(hairBack);
+      /* 头顶一层头发，压出额头 */
+      const hairTop = new THREE.Mesh(SPH, HAIR);
+      hairTop.scale.set(0.188, 0.108, 0.172);
+      hairTop.position.set(0, 2.965, -0.005);
+      g.add(hairTop);
+      /* 后脑的发髻 */
+      const bun = new THREE.Mesh(SPH, HAIR);
+      bun.scale.set(0.15, 0.14, 0.14);
+      bun.position.set(0, 2.56, -0.2);
+      g.add(bun);
+      const bunBase = new THREE.Mesh(SPH, HAIR);
+      bunBase.scale.set(0.185, 0.09, 0.15);
+      bunBase.position.set(0, 2.66, -0.16);
+      g.add(bunBase);
+      /* 耳边的发缕 */
+      blob(g, HAIR, -0.176, 2.745, 0.045, 0.032, 0.115, 0.04);
+      blob(g, HAIR, 0.176, 2.745, 0.045, 0.032, 0.115, 0.04);
+
+      /* —— 头饰：红绒冠 + 黑珠 + 银流苏，照照片来 —— */
+      /* 顶上那颗红绒球 */
+      const crownRed = new THREE.Mesh(SPH, RED);
+      crownRed.scale.set(0.12, 0.085, 0.11);
+      crownRed.position.set(0, 3.045, 0.02);
+      g.add(crownRed);
+      /* 红绒球外围一圈小花 */
+      for (let i = 0; i < 7; i++) {
+        const a = i / 7 * 6.283;
+        blob(g, RED, Math.cos(a) * 0.112, 3.035 + Math.sin(a) * 0.012, 0.02 + Math.sin(a) * 0.098, 0.04, 0.03, 0.04);
+      }
+      /* 红绒球顶上的黑珠簇 */
+      for (let i = 0; i < 7; i++) {
+        const a = i / 7 * 6.283 + 0.4;
+        blob(g, BLACKBEAD, Math.cos(a) * 0.05, 3.12, 0.02 + Math.sin(a) * 0.046, 0.025, 0.029, 0.025);
+      }
+      blob(g, BLACKBEAD, 0, 3.135, 0.02, 0.034);
+      /* 一串银珠流苏，从冠侧垂到额前 */
+      for (let i = 0; i < 7; i++) {
+        const tt = i / 6;
+        blob(g, SILVER,
+          -0.112 - tt * 0.046,
+          3.03 - tt * 0.265,
+          0.03 + tt * 0.125,
+          0.016 - tt * 0.004);
+      }
+      /* 流苏末端的小银片 */
+      const pendant = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.07, 0.008), SILVER);
+      pendant.position.set(-0.168, 2.742, 0.158);
+      pendant.rotation.z = 0.2;
+      g.add(pendant);
+      /* 侧后的红花簇 */
+      for (let i = 0; i < 4; i++) {
+        const a = i / 4 * 6.283;
+        blob(g, RED, -0.196 + Math.cos(a) * 0.042, 2.86 + Math.sin(a) * 0.045, -0.11 + Math.sin(a) * 0.03, 0.046, 0.038, 0.046);
+      }
+      /* 银发簪两支，从发髻斜插出去 */
+      const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.52, 8), SILVER);
+      pin.rotation.z = 1.32;
+      pin.rotation.y = 0.22;
+      pin.position.set(0.1, 2.9, -0.15);
+      g.add(pin);
+      const pin2 = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.34, 8), SILVER);
+      pin2.rotation.z = 1.15;
+      pin2.rotation.y = -0.2;
+      pin2.position.set(-0.06, 2.84, -0.2);
+      g.add(pin2);
+
+      /* —— 五官：细一点，显秀气 —— */
+      blob(g, MAT_EYE, -0.076, 2.818, 0.186, 0.028, 0.034, 0.018);
+      blob(g, MAT_EYE, 0.076, 2.818, 0.186, 0.028, 0.034, 0.018);
+      blob(g, MAT_EYE_W, -0.085, 2.83, 0.203, 0.01);
+      blob(g, MAT_EYE_W, 0.068, 2.83, 0.203, 0.01);
+      /* 腮红 */
+      blob(g, toyMat(0xe9a08f, 0.9), -0.126, 2.752, 0.143, 0.038, 0.022, 0.015);
+      blob(g, toyMat(0xe9a08f, 0.9), 0.126, 2.752, 0.143, 0.038, 0.022, 0.015);
+      /* 唇 */
+      blob(g, LIP, 0, 2.732, 0.192, 0.024, 0.015, 0.013);
+
+      /* —— 落地：把整个人抬到草地上 —— */
+      princessBody = g;
+      princess.add(g);
+      princess.position.set(-13.2, 0, 8.7);
+      princess.rotation.y = 0.72;
+      princess.visible = false;
+      scene.add(princess);
+    })();
+
+    /* ---------------- 草地上的格格：旗头、红斗篷、珍珠朝珠 ---------------- */
+    const gege = new THREE.Group();
+    let gegeBody = null;
+    const gegeState = { x: -3.8, z: -17.6, yaw: 0.21, tx: -3.8, tz: -17.6, mode: 'idle', timer: 2.4, sector: 4.5 };
+    (function buildGege() {
+      const GRED = furMat(0xd0381f, 0.7, 0.26);          /* 斗篷的红 */
+      const GRED_D = toyMat(0x9c2412, 0.72);
+      const GBLACK = toyMat(0x131316, 0.5);
+      const GFUR = furMat(0xf8f5ef, 0.97);
+      const GSKIN = toyMat(0xf7dccc, 0.6);
+      const GOLD = new THREE.MeshStandardMaterial({
+        color: 0xdaae57, roughness: 0.3, metalness: 0.78,
+        emissive: new THREE.Color(0x3a2a10), emissiveIntensity: 1,
+      });
+      const PEARL = new THREE.MeshStandardMaterial({
+        color: 0xf2efe6, roughness: 0.32, metalness: 0.2,
+        emissive: new THREE.Color(0x2a2820), emissiveIntensity: 1,
+      });
+
+      /* 袍子上的团花刺绣：画一张色布 */
+      const rcv = document.createElement('canvas');
+      rcv.width = rcv.height = 256;
+      const rx2 = rcv.getContext('2d');
+      rx2.fillStyle = '#33507f';
+      rx2.fillRect(0, 0, 256, 256);
+      /* 散落的小团花：红瓣金心，别太挤 */
+      for (let i = 0; i < 14; i++) {
+        const px = 10 + Math.random() * 236;
+        const py = 10 + Math.random() * 236;
+        const s2 = 7 + Math.random() * 6;
+        rx2.fillStyle = i % 3 === 0 ? '#d8a04a' : '#c4362c';
+        for (let p2 = 0; p2 < 5; p2++) {
+          rx2.beginPath();
+          rx2.ellipse(
+            px + Math.cos(p2 * 1.256) * s2 * 0.6,
+            py + Math.sin(p2 * 1.256) * s2 * 0.6,
+            s2 * 0.42, s2 * 0.34, p2 * 1.256, 0, 6.283
+          );
+          rx2.fill();
+        }
+        rx2.fillStyle = '#eadfc4';
+        rx2.beginPath();
+        rx2.arc(px, py, s2 * 0.22, 0, 6.283);
+        rx2.fill();
+      }
+      const robeTex = new THREE.CanvasTexture(rcv);
+      robeTex.wrapS = robeTex.wrapT = THREE.RepeatWrapping;
+      robeTex.repeat.set(1.1, 1.7);
+      const robeMat = new THREE.MeshStandardMaterial({
+        map: robeTex, roughness: 0.82, metalness: 0.03, side: THREE.DoubleSide,
+        emissive: new THREE.Color(0x1a1a20), emissiveIntensity: 0.7,
+      });
+
+      const g = new THREE.Group();
+
+      /* 袍：长到地 */
+      const robe = new THREE.Mesh(new THREE.CylinderGeometry(0.215, 0.40, 2.12, 30, 1, true), robeMat);
+      robe.position.y = 1.06;
+      g.add(robe);
+      /* 袍子的白色下摆边 */
+      const robeHem = new THREE.Mesh(new THREE.TorusGeometry(0.397, 0.018, 8, 40), toyMat(0xf2ecdd, 0.9));
+      robeHem.rotation.x = Math.PI / 2;
+      robeHem.position.y = 0.03;
+      g.add(robeHem);
+
+      /* 红斗篷：正面只留一条窄缝，露出里面的花袍 */
+      const cloak = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.255, 0.52, 2.34, 30, 1, true, 0.28, 5.72),
+        GRED
+      );
+      cloak.position.y = 1.27;
+      g.add(cloak);
+      /* 斗篷的领子：白毛 */
+      const furCollar = new THREE.Mesh(new THREE.TorusGeometry(0.152, 0.046, 10, 26), GFUR);
+      furCollar.rotation.x = Math.PI / 2;
+      furCollar.position.y = 2.45;
+      g.add(furCollar);
+      for (let i = 0; i < 12; i++) {
+        const a = i / 12 * 6.283;
+        const ft = new THREE.Mesh(TUFT_GEO, GFUR);
+        ft.position.set(Math.cos(a) * 0.158, 2.45 + Math.sin(a * 3) * 0.016, Math.sin(a) * 0.158);
+        ft.scale.setScalar(0.042 + Math.random() * 0.02);
+        g.add(ft);
+      }
+      /* 领口的白系带 + 绒球 */
+      const tieA = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.26, 0.014), toyMat(0xf6f2e8, 0.85));
+      tieA.position.set(-0.03, 2.24, 0.235);
+      tieA.rotation.z = 0.12;
+      g.add(tieA);
+      const tieB = tieA.clone();
+      tieB.position.x = 0.03;
+      tieB.rotation.z = -0.12;
+      g.add(tieB);
+      blob(g, GFUR, 0.0, 2.07, 0.245, 0.055, 0.055, 0.05);
+
+      /* 朝珠：胸前挂一串珍珠 */
+      for (let i = 0; i < 15; i++) {
+        const u = i / 14;
+        const ang = Math.PI * (0.15 + u * 0.7);
+        const pr = 0.215;
+        blob(g, PEARL,
+          Math.cos(ang + 0.05) * pr * 1.15,
+          2.34 - Math.sin(u * Math.PI) * 0.34,
+          Math.sin(ang + 0.05) * pr * 1.15,
+          0.019);
+      }
+
+      /* 两臂：红袖垂下来，手露在外面 */
+      const armL = new THREE.Group();
+      armL.position.set(-0.235, 2.3, 0.15);
+      const slvL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.135, 0.82, 14, 1, true), GRED);
+      slvL.position.set(-0.03, -0.4, 0.02);
+      slvL.rotation.z = 0.18;
+      armL.add(slvL);
+      blob(armL, GSKIN, -0.11, -0.83, 0.03, 0.042, 0.056, 0.034);
+      g.add(armL);
+
+      const armR = new THREE.Group();
+      armR.position.set(0.235, 2.3, 0.15);
+      const slvR = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.135, 0.82, 14, 1, true), GRED);
+      slvR.position.set(0.03, -0.4, 0.02);
+      slvR.rotation.z = -0.18;
+      armR.add(slvR);
+      blob(armR, GSKIN, 0.11, -0.83, 0.03, 0.042, 0.056, 0.034);
+      g.add(armR);
+
+      /* 脖子、脸 */
+      blob(g, toyMat(0xe8bfa9, 0.7), 0, 2.47, 0, 0.068, 0.08, 0.065);
+      const gHead = new THREE.Mesh(MELON, GSKIN);
+      gHead.scale.set(0.172, 0.205, 0.172);
+      gHead.position.set(0, 2.76, 0.01);
+      g.add(gHead);
+
+      /* 头发：中分，往两边、往后梳得很紧 */
+      const gHair = new THREE.Mesh(SPH, GBLACK);
+      gHair.scale.set(0.188, 0.212, 0.166);
+      gHair.position.set(0, 2.79, -0.048);
+      g.add(gHair);
+      const gHairTop = new THREE.Mesh(SPH, GBLACK);
+      gHairTop.scale.set(0.174, 0.09, 0.156);
+      gHairTop.position.set(0, 2.93, -0.01);
+      g.add(gHairTop);
+
+      /* 旗头：一大片黑横板 */
+      const board = new THREE.Mesh(new THREE.BoxGeometry(0.70, 0.05, 0.26), GBLACK);
+      board.position.set(0, 3.02, -0.02);
+      g.add(board);
+      const boardUp = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.14, 0.22), GBLACK);
+      boardUp.position.set(0, 3.09, -0.05);
+      g.add(boardUp);
+      /* 板边一道金线 */
+      const boardEdge = new THREE.Mesh(new THREE.BoxGeometry(0.705, 0.012, 0.265), GOLD);
+      boardEdge.position.set(0, 2.993, -0.02);
+      g.add(boardEdge);
+
+      /* 板中央立起来的金饰（像一顶小冠） */
+      const crest = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.011, 6, 16, Math.PI), GOLD);
+      crest.position.set(0, 3.13, -0.08);
+      crest.rotation.y = 0.02;
+      g.add(crest);
+      for (let i = 0; i < 5; i++) {
+        const a = Math.PI * (0.14 + i * 0.18);
+        const spike = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.013, 0.1, 6), GOLD);
+        spike.position.set(Math.cos(a) * 0.115, 3.16 + Math.sin(a) * 0.07, -0.08);
+        spike.rotation.z = -a + Math.PI / 2;
+        g.add(spike);
+      }
+      const crestBall = new THREE.Mesh(SPH, GOLD);
+      crestBall.scale.setScalar(0.028);
+      crestBall.position.set(0, 3.245, -0.08);
+      g.add(crestBall);
+
+      /* 旗头前面的那一大团红花 */
+      for (let i = 0; i < 16; i++) {
+        const a = i / 16 * 6.283;
+        const rr = 0.03 + (i % 4) * 0.045;
+        blob(g, toyMat(0xc22a20, 0.6, 0.3),
+          Math.cos(a) * rr * 1.5,
+          3.10 + Math.sin(a) * rr * 0.55,
+          0.02 + Math.cos(a * 1.3) * 0.055 + 0.09,
+          0.038 + (i % 3) * 0.012);
+      }
+      /* 花旁边点缀一点蓝和金 */
+      blob(g, toyMat(0x2f5f8e, 0.6), -0.2, 3.12, 0.11, 0.032);
+      blob(g, toyMat(0x2f5f8e, 0.6), 0.19, 3.14, 0.1, 0.028);
+      blob(g, GOLD, -0.13, 3.06, 0.12, 0.026);
+      blob(g, GOLD, 0.14, 3.05, 0.12, 0.024);
+
+      /* 两边垂下来的红流苏 */
+      [-0.315, 0.315].forEach(function (sx) {
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.018, 0.05, 8), GOLD);
+        cap.position.set(sx, 2.98, 0.03);
+        g.add(cap);
+        const tas = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.018, 0.84, 8), toyMat(0xc8352a, 0.75));
+        tas.position.set(sx, 2.55, 0.03);
+        g.add(tas);
+        const tasEnd = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.09, 8), toyMat(0xc8352a, 0.75));
+        tasEnd.position.set(sx, 2.11, 0.03);
+        tasEnd.rotation.x = Math.PI;
+        g.add(tasEnd);
+      });
+
+      /* 五官：细眉、红唇 */
+      blob(g, MAT_EYE, -0.068, 2.788, 0.16, 0.026, 0.03, 0.017);
+      blob(g, MAT_EYE, 0.068, 2.788, 0.16, 0.026, 0.03, 0.017);
+      blob(g, MAT_EYE_W, -0.076, 2.8, 0.176, 0.0095);
+      blob(g, MAT_EYE_W, 0.06, 2.8, 0.176, 0.0095);
+      /* 眉毛 */
+      const browL = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.006, 0.008), GBLACK);
+      browL.position.set(-0.068, 2.83, 0.156);
+      browL.rotation.z = 0.05;
+      g.add(browL);
+      const browR = browL.clone();
+      browR.position.x = 0.068;
+      browR.rotation.z = -0.05;
+      g.add(browR);
+      /* 脸侧两缕头发，别让脸像个白面具 */
+      blob(g, GBLACK, -0.152, 2.80, 0.045, 0.024, 0.085, 0.028);
+      blob(g, GBLACK, 0.152, 2.80, 0.045, 0.024, 0.085, 0.028);
+      /* 腮红、红唇 */
+      blob(g, toyMat(0xe8a08c, 0.9), -0.106, 2.724, 0.126, 0.034, 0.02, 0.014);
+      blob(g, toyMat(0xe8a08c, 0.9), 0.106, 2.724, 0.126, 0.034, 0.02, 0.014);
+      blob(g, toyMat(0xb32b2b, 0.5), 0, 2.7, 0.168, 0.023, 0.013, 0.011);
+
+      gege.add(g);
+      gegeBody = g;
+      gege.position.set(gegeState.x, 0, gegeState.z);
+      gege.rotation.y = gegeState.yaw;
+      gege.visible = false;
+      scene.add(gege);
+    })();
+
+    /* ---------------- 草地上的彝族姑娘：黑圆盘银帽、银饰满身、白衣袖 ---------------- */
+    const yiGirl = new THREE.Group();
+    let yiBody = null;
+    const yiState = { x: 17.1, z: 5.7, yaw: -1.89, tx: 17.1, tz: 5.7, mode: 'idle', timer: 2.0, sector: 0.32 };
+    (function buildYiGirl() {
+      const YSKIN = toyMat(0xf7d9c4, 0.6);
+      const YSKIN_SH = toyMat(0xe7bda7, 0.7);
+      const YHAIR = toyMat(0x171319, 0.5);
+      const YBLACK = furMat(0x15161d, 0.88, 0.16);
+      const YWHITE = furMat(0xf4f5f8, 0.86, 0.16);
+      const YRED = toyMat(0xbf2431, 0.56);
+      const YBLUE = toyMat(0x2f4a86, 0.6);
+      const YLIP = toyMat(0xc9505a, 0.55);
+      const YSIL = new THREE.MeshStandardMaterial({
+        color: 0xe6ebf2, roughness: 0.28, metalness: 0.8,
+        emissive: new THREE.Color(0x2f353d), emissiveIntensity: 0.6,
+      });
+
+      const g = new THREE.Group();
+
+      /* —— 黑长裙：腰细、下摆微张，显个子高挑 —— */
+      const prof = [
+        [0.455, 0.02], [0.44, 0.16], [0.405, 0.44], [0.355, 0.74],
+        [0.305, 1.04], [0.265, 1.34], [0.238, 1.62], [0.22, 1.86],
+        [0.209, 2.00], [0.206, 2.07],
+      ].map(function (q) { return new THREE.Vector2(q[0], q[1]); });
+      const skirt = new THREE.Mesh(new THREE.LatheGeometry(prof, 44), YBLACK);
+      skirt.material = YBLACK.clone();
+      skirt.material.side = THREE.DoubleSide;
+      g.add(skirt);
+
+      /* 裙前的白色围片，两边压红线 */
+      const panelProf = prof.map(function (v) { return new THREE.Vector2(v.x * 1.035, v.y); });
+      const panel = new THREE.Mesh(
+        new THREE.LatheGeometry(panelProf, 10, -0.19, 0.38), YWHITE
+      );
+      panel.material = YWHITE.clone();
+      panel.material.side = THREE.DoubleSide;
+      g.add(panel);
+      [-0.212, 0.212].forEach(function (px) {
+        const edge = new THREE.Mesh(new THREE.BoxGeometry(0.011, 1.4, 0.011), YRED);
+        edge.position.set(px * 0.62, 0.86, 0.255 - Math.abs(px) * 0.12);
+        edge.rotation.y = -px * 1.1;
+        g.add(edge);
+      });
+      /* 围片上的红蓝绣纹 */
+      for (let i = 0; i < 5; i++) {
+        blob(g, i % 2 ? YRED : YBLUE, 0, 0.32 + i * 0.33, 0.30 + i * 0.02, 0.036, 0.03, 0.012);
+      }
+      /* 裙摆一圈红边 */
+      const hemR = new THREE.Mesh(new THREE.TorusGeometry(0.453, 0.018, 8, 44), YRED);
+      hemR.rotation.x = Math.PI / 2;
+      hemR.position.y = 0.03;
+      g.add(hemR);
+      /* 裙身上一圈圈绣带，跟着裙形走 */
+      const skirtR = function (yy) {
+        for (let i = 1; i < prof.length; i++) {
+          if (yy <= prof[i].y) {
+            const a0 = prof[i - 1], a1 = prof[i];
+            const q = (yy - a0.y) / ((a1.y - a0.y) || 1);
+            return (a0.x + (a1.x - a0.x) * q) * 1.035;
+          }
+        }
+        return 0.21;
+      };
+      const ringAt = function (yy, tube, mat) {
+        const t2 = new THREE.Mesh(new THREE.TorusGeometry(skirtR(yy) - 0.004, tube, 7, 46), mat);
+        t2.rotation.x = Math.PI / 2;
+        t2.position.y = yy;
+        g.add(t2);
+      };
+      const YRED_D = toyMat(0x8d1f2b, 0.72);
+      ringAt(0.20, 0.011, YRED_D);
+      ringAt(0.28, 0.006, YWHITE);
+      ringAt(0.34, 0.006, YBLUE);
+      ringAt(0.86, 0.009, YRED_D);
+      ringAt(1.40, 0.007, YRED_D);
+      /* 下摆一圈小银珠 */
+      for (let i = 0; i < 42; i++) {
+        const a = i / 42 * 6.283;
+        blob(g, YSIL, Math.sin(a) * 0.462, 0.075, Math.cos(a) * 0.462, 0.011);
+      }
+      /* 两侧各一条暗红绣带，贴着裙缝往下走，缀一排银珠 */
+      [-1.5, 1.5].forEach(function (pa) {
+        const seg = new THREE.Mesh(
+          new THREE.LatheGeometry(prof.map(function (v) { return new THREE.Vector2(v.x * 1.03, v.y); }), 6, pa - 0.05, 0.1),
+          YRED_D
+        );
+        seg.material = YRED_D.clone();
+        seg.material.side = THREE.DoubleSide;
+        g.add(seg);
+        for (let i = 0; i < 7; i++) {
+          const yy = 0.16 + i * 0.26;
+          const rr = skirtR(yy) * 0.995;
+          blob(g, YSIL, Math.sin(pa) * rr, yy, Math.cos(pa) * rr, 0.013);
+        }
+      });
+      /* 白围片上的菱形绣纹：红蓝交错，从下往上排 */
+      for (let r2 = 0; r2 < 5; r2++) {
+        for (let c2 = -1; c2 <= 1; c2++) {
+          const my = 0.44 + r2 * 0.24;
+          const mx = c2 * 0.052;
+          const rr2 = skirtR(my);
+          const dia = new THREE.Mesh(
+            new THREE.BoxGeometry(0.03, 0.03, 0.008),
+            (r2 + c2) % 2 ? YRED : YBLUE
+          );
+          dia.position.set(mx, my, Math.sqrt(Math.max(0, rr2 * rr2 - mx * mx)) + 0.006);
+          dia.rotation.z = Math.PI / 4;
+          g.add(dia);
+        }
+      }
+      /* 腰侧垂下的两串银链 + 红穗 */
+      [-0.155, 0.155].forEach(function (bx) {
+        for (let i = 0; i < 6; i++) {
+          blob(g, YSIL, bx, 1.98 - i * 0.058, 0.19 - i * 0.006, 0.0125);
+        }
+        const ts = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.02, 0.16, 7), YRED);
+        ts.position.set(bx, 1.52, 0.155);
+        g.add(ts);
+      });
+      /* 腰带正中的银扣 */
+      const buckle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.018, 18), YSIL);
+      buckle.rotation.x = Math.PI / 2;
+      buckle.position.set(0, 2.04, 0.215);
+      g.add(buckle);
+      for (let i = 0; i < 8; i++) {
+        const a = i / 8 * 6.283;
+        blob(g, YSIL, Math.cos(a) * 0.05, 2.04 + Math.sin(a) * 0.05, 0.222, 0.011);
+      }
+      /* 腰间一条银腰带 */
+      const belt = new THREE.Mesh(new THREE.TorusGeometry(0.212, 0.026, 8, 34), YSIL);
+      belt.rotation.x = Math.PI / 2;
+      belt.position.y = 2.04;
+      g.add(belt);
+
+      /* —— 上身：黑底短袄，胸前一块白襟 —— */
+      const bodice = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.216, 0.44, 24), YBLACK);
+      bodice.position.y = 2.26;
+      g.add(bodice);
+      /* 黑袄肩上一圈白边 */
+      const shoulder = new THREE.Mesh(new THREE.TorusGeometry(0.192, 0.019, 8, 28), YWHITE);
+      shoulder.rotation.x = Math.PI / 2;
+      shoulder.position.y = 2.47;
+      g.add(shoulder);
+      /* 白胸襟 */
+      const bib = new THREE.Mesh(new THREE.BoxGeometry(0.225, 0.38, 0.03), YWHITE);
+      bib.position.set(0, 2.27, 0.185);
+      g.add(bib);
+      const bibEdgeL = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.39, 0.034), YRED);
+      bibEdgeL.position.set(-0.113, 2.27, 0.186);
+      g.add(bibEdgeL);
+      const bibEdgeR = bibEdgeL.clone();
+      bibEdgeR.position.x = 0.113;
+      g.add(bibEdgeR);
+      const bibBot = new THREE.Mesh(new THREE.BoxGeometry(0.225, 0.014, 0.034), YBLUE);
+      bibBot.position.set(0, 2.08, 0.186);
+      g.add(bibBot);
+      /* 胸襟上的小花绣 */
+      blob(g, YRED, -0.05, 2.34, 0.202, 0.026);
+      blob(g, YBLUE, 0.05, 2.28, 0.202, 0.024);
+      blob(g, YRED, 0.0, 2.20, 0.202, 0.022);
+
+      /* —— 银饰：颈圈、胸前圆银片、流苏、珠链 —— */
+      const collarA = new THREE.Mesh(new THREE.TorusGeometry(0.152, 0.026, 8, 30), YSIL);
+      collarA.rotation.x = Math.PI / 2;
+      collarA.position.y = 2.44;
+      g.add(collarA);
+      const collarB = new THREE.Mesh(new THREE.TorusGeometry(0.128, 0.019, 8, 26), YSIL);
+      collarB.rotation.x = Math.PI / 2;
+      collarB.position.y = 2.39;
+      g.add(collarB);
+      /* 领口贴脖子一圈白边，把黑袄的开口收住 */
+      const neckRing = new THREE.Mesh(new THREE.TorusGeometry(0.082, 0.022, 8, 20), YWHITE);
+      neckRing.rotation.x = Math.PI / 2;
+      neckRing.position.y = 2.49;
+      g.add(neckRing);
+      /* 两片圆银牌：光面圆盘 + 两圈细纹，不用齿状边 */
+      [-0.088, 0.088].forEach(function (px) {
+        const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.014, 26), YSIL);
+        plate.rotation.x = Math.PI / 2;
+        plate.position.set(px, 2.19, 0.212);
+        g.add(plate);
+        const r1 = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.007, 6, 24), YSIL);
+        r1.position.set(px, 2.19, 0.222);
+        g.add(r1);
+        const r2 = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.006, 6, 18), YSIL);
+        r2.position.set(px, 2.19, 0.228);
+        g.add(r2);
+        blob(g, YSIL, px, 2.19, 0.232, 0.016);
+      });
+      /* 银流苏：从银牌下一排垂到腰 */
+      for (let i = 0; i < 9; i++) {
+        const fx = (i - 4) * 0.038;
+        const len = 0.42 - Math.abs(i - 4) * 0.02;
+        const strip = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, len, 6), YSIL);
+        strip.position.set(fx, 2.02 - len / 2, 0.238 - Math.abs(fx) * 0.18);
+        g.add(strip);
+        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.05, 6), YSIL);
+        tip.position.set(fx, 2.02 - len - 0.02, 0.238 - Math.abs(fx) * 0.18);
+        tip.rotation.x = Math.PI;
+        g.add(tip);
+      }
+      /* 横过胸前的两条银珠链 */
+      for (let i = 0; i < 13; i++) {
+        const a = -0.9 + i / 12 * 1.8;
+        blob(g, YSIL, Math.sin(a) * 0.145, 2.34, 0.145 + Math.cos(a) * 0.055, 0.013);
+      }
+
+      /* —— 白袖子 + 腕上红黑两道 + 手 —— */
+      const mkSleeve = function (sx) {
+        const arm = new THREE.Group();
+        arm.position.set(sx * 0.178, 2.43, 0.005);
+        const slv = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.102, 0.70, 16, 1, true), YWHITE);
+        slv.material = YWHITE.clone();
+        slv.material.side = THREE.DoubleSide;
+        slv.position.set(sx * 0.006, -0.36, 0.008);
+        slv.rotation.z = -sx * 0.05;
+        arm.add(slv);
+        /* 袖根一圈红蓝细边 */
+        const topRed = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.03, 16), YRED);
+        topRed.position.set(sx * 0.002, -0.03, 0.006);
+        arm.add(topRed);
+        const bandRed = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.102, 0.055, 16), YRED);
+        bandRed.position.set(sx * 0.013, -0.62, 0.011);
+        bandRed.rotation.z = -sx * 0.05;
+        arm.add(bandRed);
+        const bandBlack = new THREE.Mesh(new THREE.CylinderGeometry(0.094, 0.098, 0.045, 16), YBLACK);
+        bandBlack.position.set(sx * 0.015, -0.67, 0.012);
+        bandBlack.rotation.z = -sx * 0.05;
+        arm.add(bandBlack);
+        const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.086, 0.108, 0.11, 16), YWHITE);
+        cuff.position.set(sx * 0.019, -0.745, 0.013);
+        cuff.rotation.z = -sx * 0.05;
+        arm.add(cuff);
+        blob(arm, YSKIN, sx * 0.026, -0.83, 0.015, 0.042, 0.055, 0.034);
+        g.add(arm);
+        return arm;
+      };
+      mkSleeve(-1);
+      mkSleeve(1);
+      /* 两手在身前轻轻交叠 */
+      blob(g, YSKIN, -0.03, 1.94, 0.24, 0.05, 0.038, 0.032);
+      blob(g, YSKIN, 0.035, 1.92, 0.235, 0.048, 0.036, 0.031);
+
+      /* —— 脖子、脸 —— */
+      blob(g, YSKIN_SH, 0, 2.5, 0, 0.07, 0.085, 0.068);
+      const head = new THREE.Mesh(MELON, YSKIN);
+      head.scale.set(0.186, 0.222, 0.186);
+      head.position.set(0, 2.82, 0.008);
+      g.add(head);
+
+      /* 头发：紧紧往后梳、中分，后面一个低发髻 */
+      const hairBack = new THREE.Mesh(SPH, YHAIR);
+      hairBack.scale.set(0.204, 0.226, 0.174);
+      hairBack.position.set(0, 2.83, -0.05);
+      g.add(hairBack);
+      const hairTop = new THREE.Mesh(SPH, YHAIR);
+      hairTop.scale.set(0.178, 0.10, 0.164);
+      hairTop.position.set(0, 2.98, -0.006);
+      g.add(hairTop);
+      const bun = new THREE.Mesh(SPH, YHAIR);
+      bun.scale.set(0.13, 0.12, 0.12);
+      bun.position.set(0, 2.62, -0.175);
+      g.add(bun);
+      blob(g, YHAIR, -0.168, 2.78, 0.03, 0.03, 0.105, 0.038);
+      blob(g, YHAIR, 0.168, 2.78, 0.03, 0.03, 0.105, 0.038);
+
+      /* —— 黑圆盘帽 + 前方的银扇冠 + 一圈银流苏 —— */
+      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.50, 0.50, 0.042, 46), YBLACK);
+      brim.position.set(0, 3.13, -0.02);
+      brim.rotation.x = -0.06;
+      g.add(brim);
+      const crown = new THREE.Mesh(new THREE.SphereGeometry(0.275, 24, 14, 0, 6.283, 0, Math.PI / 2), YBLACK);
+      crown.scale.set(1, 0.6, 1);
+      crown.position.set(0, 3.14, -0.02);
+      g.add(crown);
+      /* 帽檐上下两道银边 */
+      const brimEdge = new THREE.Mesh(new THREE.TorusGeometry(0.50, 0.017, 6, 46), YSIL);
+      brimEdge.rotation.x = Math.PI / 2 - 0.06;
+      brimEdge.position.set(0, 3.112, -0.02);
+      g.add(brimEdge);
+      const brimEdge2 = new THREE.Mesh(new THREE.TorusGeometry(0.474, 0.012, 6, 44), YSIL);
+      brimEdge2.rotation.x = Math.PI / 2 - 0.06;
+      brimEdge2.position.set(0, 3.152, -0.02);
+      g.add(brimEdge2);
+      /* 帽檐上一圈小银珠，像缀了一圈珠子 */
+      for (let i = 0; i < 30; i++) {
+        const a = i / 30 * 6.283;
+        blob(g, YSIL, Math.sin(a) * 0.44, 3.163, Math.cos(a) * 0.44 - 0.02, 0.013);
+      }
+      /* 帽顶中央的红宝和小银花 */
+      blob(g, YRED, 0, 3.30, -0.02, 0.032, 0.026, 0.032);
+      for (let i = 0; i < 6; i++) {
+        const a = i / 6 * 6.283;
+        blob(g, YSIL, Math.cos(a) * 0.058, 3.295, -0.02 + Math.sin(a) * 0.058, 0.017);
+      }
+
+      /* 正前方的银扇冠：一片扇形银底板 + 一圈放射银条 + 顶上一排小珠 */
+      const fanPlate = new THREE.Mesh(
+        new THREE.CircleGeometry(0.225, 22, Math.PI * 0.2, Math.PI * 0.6), YSIL
+      );
+      fanPlate.material = YSIL.clone();
+      fanPlate.material.side = THREE.DoubleSide;
+      fanPlate.material.transparent = true;
+      fanPlate.material.opacity = 0.96;
+      fanPlate.position.set(0, 3.235, 0.115);
+      fanPlate.rotation.x = -0.12;
+      g.add(fanPlate);
+      /* 扇骨：13 根细银条，从扇根往两边张开 */
+      for (let i = 0; i < 13; i++) {
+        const a = (i / 12 - 0.5) * 1.72;
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.44, 0.011), YSIL);
+        rib.position.set(Math.sin(a) * 0.205, 3.235 + Math.cos(a) * 0.205, 0.10);
+        rib.rotation.z = -a;
+        rib.rotation.x = -0.12;
+        g.add(rib);
+        /* 扇尖一颗小珠 */
+        blob(g, YSIL, Math.sin(a) * 0.45, 3.235 + Math.cos(a) * 0.45, 0.075, 0.017);
+        blob(g, i % 3 === 0 ? YRED : YBLUE, Math.sin(a) * 0.245, 3.235 + Math.cos(a) * 0.245, 0.12, 0.012);
+      }
+      /* 扇根：三层银箍 + 一排小珠 + 底下一道红边 */
+      [3.16, 3.135, 3.11].forEach(function (fy, fi) {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.40 - fi * 0.03, 0.026, 0.026), YSIL);
+        bar.position.set(0, fy, 0.13 + fi * 0.006);
+        g.add(bar);
+      });
+      for (let i = 0; i < 13; i++) {
+        const bx = (i / 12 - 0.5) * 0.38;
+        blob(g, YSIL, bx, 3.175, 0.145, 0.013);
+        blob(g, YRED, bx, 3.10, 0.145, 0.0095);
+      }
+      /* 扇子两侧再垂两串短银坠 */
+      [-0.235, 0.235].forEach(function (bx) {
+        for (let i = 0; i < 4; i++) {
+          blob(g, YSIL, bx, 3.09 - i * 0.045, 0.135, 0.012);
+        }
+        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.045, 6), YSIL);
+        tip.position.set(bx, 3.055 - 0.18, 0.135);
+        tip.rotation.x = Math.PI;
+        g.add(tip);
+      });
+
+      /* 帽檐前侧：两层银流苏，一层长一层短，中间夹一排珠子 */
+      for (let i = 0; i < 27; i++) {
+        const a = (i / 26 - 0.5) * 3.05;
+        let len = 0.15 + (i % 3 === 0 ? 0.05 : 0);
+        /* 正对脸中间那几根短一点，别挡眼睛 */
+        if (Math.abs(a) < 0.5) len *= 0.5;
+        const fr = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.0065, len, 5), YSIL);
+        fr.position.set(Math.sin(a) * 0.478, 3.105 - len / 2, Math.cos(a) * 0.478 - 0.02);
+        fr.rotation.x = Math.cos(a) * 0.06;
+        g.add(fr);
+      }
+      for (let i = 0; i < 21; i++) {
+        const a = (i / 20 - 0.5) * 2.6;
+        blob(g, YSIL, Math.sin(a) * 0.40, 3.108, Math.cos(a) * 0.40 - 0.02, 0.014);
+        const fr2 = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.085, 5), YSIL);
+        fr2.position.set(Math.sin(a) * 0.405, 3.055, Math.cos(a) * 0.405 - 0.02);
+        g.add(fr2);
+      }
+      /* 两侧垂到脸边的银链和坠子 */
+      [-1, 1].forEach(function (sx) {
+        for (let i = 0; i < 8; i++) {
+          const ty = 3.05 - i * 0.062;
+          blob(g, YSIL, sx * (0.225 + i * 0.004), ty, 0.265 - i * 0.008, 0.015);
+        }
+        /* 外侧第二串，带小叶片 */
+        for (let i = 0; i < 6; i++) {
+          const ty = 3.02 - i * 0.055;
+          blob(g, i % 2 ? YBLUE : YRED, sx * (0.31 - i * 0.003), ty, 0.19 - i * 0.004, 0.011);
+        }
+        const pend = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.08, 8), YSIL);
+        pend.position.set(sx * 0.255, 2.545, 0.20);
+        pend.rotation.x = Math.PI;
+        g.add(pend);
+        const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.06, 0.012), YSIL);
+        leaf.position.set(sx * 0.295, 2.68, 0.17);
+        leaf.rotation.z = sx * 0.3;
+        g.add(leaf);
+        /* 耳环 */
+        blob(g, YSIL, sx * 0.178, 2.75, 0.03, 0.023);
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.06, 8), YSIL);
+        ear.position.set(sx * 0.178, 2.705, 0.03);
+        ear.rotation.x = Math.PI;
+        g.add(ear);
+      });
+
+      /* —— 五官 —— */
+      blob(g, MAT_EYE, -0.07, 2.818, 0.178, 0.026, 0.031, 0.017);
+      blob(g, MAT_EYE, 0.07, 2.818, 0.178, 0.026, 0.031, 0.017);
+      blob(g, MAT_EYE_W, -0.079, 2.829, 0.194, 0.0095);
+      blob(g, MAT_EYE_W, 0.061, 2.829, 0.194, 0.0095);
+      const browL = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.007, 0.009), YHAIR);
+      browL.position.set(-0.07, 2.856, 0.172);
+      browL.rotation.z = 0.1;
+      g.add(browL);
+      const browR = browL.clone();
+      browR.position.x = 0.07;
+      browR.rotation.z = -0.1;
+      g.add(browR);
+      blob(g, toyMat(0xe8a48f, 0.9), -0.112, 2.762, 0.152, 0.034, 0.02, 0.014);
+      blob(g, toyMat(0xe8a48f, 0.9), 0.112, 2.762, 0.152, 0.034, 0.02, 0.014);
+      blob(g, YLIP, 0, 2.742, 0.184, 0.023, 0.014, 0.012);
+
+      yiBody = g;
+      yiGirl.add(g);
+      yiGirl.position.set(yiState.x, 0, yiState.z);
+      yiGirl.rotation.y = yiState.yaw;
+      yiGirl.visible = false;
+      scene.add(yiGirl);
     })();
 
     /* 挂件与照片布点：方位角等分 + 抖动，高度按跨步序列打散，均匀但看不出规律 */
@@ -2749,13 +4103,16 @@
     const paperTex = makePaperTexture();
     const brassTex = makeBrassTexture();
 
+    /* 绿色礼盒：比原来亮一档，夜里也看得清是绿盒子 */
     const giftGreen = new THREE.MeshStandardMaterial({
-      map: paperTex, bumpMap: paperTex, bumpScale: 0.55, color: 0xd2ddd4, emissive: 0x0a2b19,
-      roughness: 0.88, metalness: 0.05, transparent: false, depthWrite: true,
+      map: paperTex, bumpMap: paperTex, bumpScale: 0.32,
+      color: 0x54cd8f, roughness: 0.66, metalness: 0.06,
+      emissive: new THREE.Color(0x176040), emissiveIntensity: 0.78,
+      transparent: false, depthWrite: true,
     });
     const giftGold = new THREE.MeshStandardMaterial({
-      map: brassTex, bumpMap: brassTex, bumpScale: 0.35, color: 0xcaa25c, roughness: 0.38, metalness: 0.52,
-      emissive: 0x1a1204, transparent: false, depthWrite: true,
+      color: 0xf3d89c, roughness: 0.16, metalness: 0.88,
+      emissive: 0x4a3510, transparent: false, depthWrite: true,
     });
 
     const giftBody = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.4, 4.4), giftGreen);
@@ -2778,12 +4135,12 @@
     lidRim.position.y = -0.36;
     giftLid.add(lidRim);
 
-    [[0.44, 3.44, 4.48], [4.48, 3.44, 0.44]].forEach(function (s) {
+    [[0.26, 3.4, 4.48], [4.48, 3.4, 0.26]].forEach(function (s) {
       const m = new THREE.Mesh(new THREE.BoxGeometry(s[0], s[1], s[2]), giftGold);
       m.position.y = 1.7;
       introGroup.add(m);
     });
-    [[0.44, 0.86, 4.9], [4.9, 0.86, 0.44]].forEach(function (s) {
+    [[0.26, 0.86, 4.9], [4.9, 0.86, 0.26]].forEach(function (s) {
       const m = new THREE.Mesh(new THREE.BoxGeometry(s[0], s[1], s[2]), giftGold);
       m.position.y = 0;
       giftLid.add(m);
@@ -2810,7 +4167,7 @@
     introGroup.traverse(function (o) { if (o.isMesh) o.renderOrder = 3; });
 
     /* 礼盒专用补光，让纸面和黄铜有层次 */
-    const giftLight = new THREE.PointLight(0xfff2d2, 320, 46, 2);
+    const giftLight = new THREE.PointLight(0xfff2d2, 230, 46, 2);
     giftLight.position.set(5.5, 8.5, 7);
     introGroup.add(giftLight);
     const giftRimLight = new THREE.PointLight(0x9fd8ff, 180, 44, 2);
@@ -2965,6 +4322,10 @@
       photoGroup.visible = se > 5.0;
       toyGroup.visible = se > 5.0;
       critterGroup.visible = se > 5.15;
+      lyingBear.visible = se > 5.15;
+      princess.visible = se > 5.2;
+      gege.visible = se > 5.25;
+      yiGirl.visible = se > 5.3;
       if (se > 4.98) updateReveal(clamp01((se - 4.98) / 1.25));
 
       /* 镜头：贴近礼盒 → 退后看星光铺满天空 → 拉开看荧光汇聚 → 定住在成树的构图 */
@@ -3008,6 +4369,8 @@
         photoGroup.visible = true;
         toyGroup.visible = true;
         critterGroup.visible = true;
+        lyingBear.visible = true;
+        princess.visible = true;
         updateReveal(1);
         flares.forEach(function (sp) { sp.visible = false; sp.material.opacity = 0; });
         document.body.classList.remove('opening');
@@ -3042,6 +4405,12 @@
       photoGroup.visible = false;
       toyGroup.visible = false;
       critterGroup.visible = false;
+      lyingBear.visible = false;
+      princess.visible = false;
+      gege.visible = false;
+      yiGirl.visible = false;
+      princessState.mode = 'idle';
+      princessState.timer = 3.0;
 
       flares.forEach(function (sp) { sp.visible = false; sp.material.opacity = 0; });
       materials.forEach(function (m) {
@@ -3296,6 +4665,8 @@
     const loadingEl = document.getElementById('loading');
     let firstFrame = true;
 
+    const _gMtx = new THREE.Matrix4();
+
     function animate() {
       requestAnimationFrame(animate);
 
@@ -3356,6 +4727,16 @@
         };
         const p0 = pos(t);
         const p1 = pos(t + 0.12);
+
+        /* 别踩到小熊的草窝：靠近就沿边绕过去 */
+        const bdx = p0.x - lyingBear.position.x;
+        const bdz = p0.z - lyingBear.position.z;
+        const bd = Math.hypot(bdx, bdz);
+        if (bd > 0.001 && bd < 7.2) {
+          const k = 7.2 / bd;
+          p0.x = lyingBear.position.x + bdx * k;
+          p0.z = lyingBear.position.z + bdz * k;
+        }
         const speed = Math.hypot(p1.x - p0.x, p1.z - p0.z) / 0.12;
         const heading = Math.atan2(p1.x - p0.x, p1.z - p0.z);
 
@@ -3378,6 +4759,449 @@
           c.g.userData.head.rotation.x = Math.sin(stride * 0.5 + c.phase) * 0.08;
           c.g.userData.head.rotation.y = Math.sin(stride * 0.4 + c.phase) * 0.06;
         }
+      }
+
+      /* 大熊猫幼崽：慢慢爬，偶尔趴下来打个滚 */
+      for (let pi = 0; pi < pandas.length; pi++) {
+        const p = pandas[pi];
+        p.timer -= dt;
+        p.cooldown -= dt;
+
+        if (p.mode === 'roll') {
+          p.rollV += dt * 1.1;
+          p.spin.rotation.z += p.rollV * dt;
+          p.spin.position.y = 0.44;
+          p.x += Math.sin(p.yaw) * 0.32 * dt;
+          p.z += Math.cos(p.yaw) * 0.32 * dt;
+          p.legAmt += (0 - p.legAmt) * Math.min(dt * 6, 1);
+          if (p.timer <= 0) {
+            p.spin.rotation.z = 0;
+            p.spin.position.y = 0;
+            p.mode = 'crawl';
+            p.timer = 4.2 + Math.random() * 3.4;
+            p.rollV = 6.0 + Math.random() * 1.8;
+            p.cooldown = 3.0 + Math.random() * 3.0;
+            p.tx = p.x;
+            p.tz = p.z;
+          }
+        } else {
+          const dx = p.tx - p.x, dz = p.tz - p.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist < 0.45 || p.timer <= 0) {
+            const na = p.home + (Math.random() - 0.5) * 1.6;
+            const nr = Math.min(29, Math.max(13.6, p.band + (Math.random() - 0.5) * 4.4));
+            p.tx = Math.cos(na) * nr;
+            p.tz = Math.sin(na) * nr;
+            p.timer = 3.4 + Math.random() * 3.0;
+          } else {
+            const stepLen = Math.min(dist, 0.6 * dt);
+            p.x += dx / dist * stepLen;
+            p.z += dz / dist * stepLen;
+            p.yaw += wrapPi(Math.atan2(dx, dz) - p.yaw) * Math.min(dt * 2.2, 1);
+            p.legAmt += (1 - p.legAmt) * Math.min(dt * 5, 1);
+          }
+          p.spin.rotation.z += (0 - p.spin.rotation.z) * Math.min(dt * 6, 1);
+          p.spin.position.y += (0 - p.spin.position.y) * Math.min(dt * 6, 1);
+        }
+
+        /* 谁也别挤谁：熊猫之间、和小兔子之间都留出间距 */
+        for (let qi = 0; qi < pandas.length; qi++) {
+          if (qi === pi) continue;
+          const o = pandas[qi];
+          const ox = p.x - o.x, oz = p.z - o.z;
+          const od = Math.hypot(ox, oz);
+          if (od > 0.001 && od < 2.0) {
+            const kk = (2.0 - od) * 0.5;
+            p.x += ox / od * kk;
+            p.z += oz / od * kk;
+          }
+        }
+        for (let ci2 = 0; ci2 < critters.length; ci2++) {
+          const c2 = critters[ci2];
+          const cx2 = p.x - c2.g.position.x, cz2 = p.z - c2.g.position.z;
+          const cd2 = Math.hypot(cx2, cz2);
+          if (cd2 > 0.001 && cd2 < 2.1) {
+            p.x += cx2 / cd2 * (2.1 - cd2);
+            p.z += cz2 / cd2 * (2.1 - cd2);
+          }
+        }
+
+        /* 不踩小熊的草窝，也不进树里、不跑出雪地 */
+        const bx2 = p.x - lyingBear.position.x, bz2 = p.z - lyingBear.position.z;
+        const bdd = Math.hypot(bx2, bz2);
+        if (bdd > 0.001 && bdd < 7.4) {
+          p.x = lyingBear.position.x + bx2 / bdd * 7.4;
+          p.z = lyingBear.position.z + bz2 / bdd * 7.4;
+        }
+        const pr2 = Math.hypot(p.x, p.z);
+        if (pr2 < 13.0) {
+          p.x *= 13.0 / pr2;
+          p.z *= 13.0 / pr2;
+        } else if (pr2 > 30.5) {
+          p.x *= 30.5 / pr2;
+          p.z *= 30.5 / pr2;
+        }
+
+        p.holder.position.set(p.x, 0, p.z);
+        p.holder.rotation.y = p.yaw;
+
+        const pst = t * p.gait + p.home;
+        const pLegs = p.model.userData.legs;
+        for (let li = 0; li < 4; li++) {
+          pLegs[li].pivot.rotation.x = Math.sin(pst + pLegs[li].phase) * 0.52 * p.legAmt;
+        }
+        const pHead = p.model.userData.head;
+        pHead.rotation.x = Math.sin(pst * 0.5) * 0.08 * p.legAmt;
+        pHead.rotation.y = Math.sin(t * 0.7 + p.home * 2) * 0.13;
+      }
+
+      /* 格格：在草地上随便走，想去哪儿就去哪儿 */
+      if (gege.visible) {
+        const gs = gegeState;
+        gs.timer -= dt;
+
+        if (gs.mode === 'walk') {
+          const dx3 = gs.tx - gs.x, dz3 = gs.tz - gs.z;
+          const dist3 = Math.hypot(dx3, dz3);
+          if (dist3 < 0.7 || gs.timer <= 0) {
+            gs.mode = 'idle';
+            gs.timer = 1.0 + Math.random() * 2.6;
+          } else {
+            const stepLen = Math.min(dist3, 0.7 * dt);
+            gs.x += dx3 / dist3 * stepLen;
+            gs.z += dz3 / dist3 * stepLen;
+            gs.yaw += wrapPi(Math.atan2(dx3, dz3) - gs.yaw) * Math.min(dt * 2.0, 1);
+          }
+        } else if (gs.timer <= 0) {
+          const ang3 = gs.sector + (Math.random() - 0.5) * 1.8;
+          const rr3 = 14 + Math.random() * 12;
+          gs.tx = Math.cos(ang3) * rr3;
+          gs.tz = Math.sin(ang3) * rr3;
+          gs.mode = 'walk';
+          gs.timer = 24;
+        }
+
+        /* 不撞树、不踩熊窝、不挤着公主和熊猫 */
+        const gd = Math.hypot(gs.x, gs.z);
+        if (gd < 11.6) {
+          gs.x *= 11.6 / gd;
+          gs.z *= 11.6 / gd;
+          gs.tx = gs.x;
+          gs.tz = gs.z;
+        } else if (gd > 30) {
+          gs.x *= 30 / gd;
+          gs.z *= 30 / gd;
+        }
+        const gbx = gs.x - lyingBear.position.x, gbz = gs.z - lyingBear.position.z;
+        const gbd = Math.hypot(gbx, gbz);
+        if (gbd > 0.001 && gbd < 7.8) {
+          gs.x = lyingBear.position.x + gbx / gbd * 7.8;
+          gs.z = lyingBear.position.z + gbz / gbd * 7.8;
+        }
+        const gpx = gs.x - princess.position.x, gpz = gs.z - princess.position.z;
+        const gpd = Math.hypot(gpx, gpz);
+        if (gpd > 0.001 && gpd < 1.7) {
+          gs.x = princess.position.x + gpx / gpd * 1.7;
+          gs.z = princess.position.z + gpz / gpd * 1.7;
+        }
+        const gyx = gs.x - yiGirl.position.x, gyz = gs.z - yiGirl.position.z;
+        const gyd = Math.hypot(gyx, gyz);
+        if (gyd > 0.001 && gyd < 1.8) {
+          gs.x = yiGirl.position.x + gyx / gyd * 1.8;
+          gs.z = yiGirl.position.z + gyz / gyd * 1.8;
+        }
+        for (let q3 = 0; q3 < pandas.length; q3++) {
+          const pd3 = pandas[q3];
+          const qx = gs.x - pd3.x, qz = gs.z - pd3.z;
+          const qd = Math.hypot(qx, qz);
+          if (qd > 0.001 && qd < 2.0) {
+            gs.x += qx / qd * (2.0 - qd);
+            gs.z += qz / qd * (2.0 - qd);
+          }
+        }
+
+        gege.position.set(gs.x, 0, gs.z);
+        gege.rotation.y = gs.yaw;
+        /* 走起来整个人轻轻一颠，长裙有一点点摆 */
+        if (gegeBody) {
+          const walking = gs.mode === 'walk' ? 1 : 0;
+          const st3 = t * 2.1;
+          gegeBody.position.y = Math.abs(Math.sin(st3)) * 0.032 * walking;
+          gegeBody.rotation.z = Math.sin(st3) * 0.018 * walking;
+        }
+      }
+
+      /* 草地上平躺的小熊：真呼吸（吸—停—呼—停）+ 周身光晕明暗呼吸 + 草丛随风轻摆 */
+      if (lyingBear.visible) {
+        /* 一轮呼吸 4.2 秒：先呼、再吸，中间各有一下停顿 */
+        const BREATH_T = 4.2;
+        const bph = (t % BREATH_T) / BREATH_T;
+        /* 呼气 0→0.42 瘪下去，吸气 0.55→1 鼓起来，中间停顿 */
+        let bfull;
+        if (bph < 0.42) bfull = 1 - bph / 0.42;
+        else if (bph < 0.55) bfull = 0;
+        else bfull = (bph - 0.55) / 0.45;
+        bfull = bfull * bfull * (3 - 2 * bfull);
+        const bs = bfull * 2 - 1;              /* 兼容原来的 ±1 起伏 */
+        const bb = bfull;
+        /* 肉嘟嘟的软肉感：外圈呼吸 + 一点点果冻式晃动 */
+        const jelly = Math.sin(t * 0.9 + 0.7);
+        bearBelly.scale.set(0.38 * (1 + bs * 0.09), 0.35 * (1 + bs * 0.07), 0.13 * (1 + bs * 0.32));
+        bearBody.scale.set(
+          0.72 * (1 + jelly * 0.014),
+          0.60 * (1 + bs * 0.014),
+          0.62 * (1 + bs * 0.06)
+        );
+        bearHalo.material.opacity = 0.24 + bb * 0.16;
+        bearAura.material.opacity = 0.16 + bb * 0.12;
+        bearAura.scale.setScalar(5.8 + bb * 0.8);
+        bearLight.intensity = 10 + bb * 8;
+
+        /* 白气：只在呼气那一下连着吐几口，吐完就断，跟真的呼吸一样 */
+        for (let bi2 = 0; bi2 < bearBreath.length; bi2++) {
+          const bp = bearBreath[bi2];
+          const age = ((t - bp.offset) % BREATH_T + BREATH_T) % BREATH_T;
+          if (age > bp.life) {
+            bp.sp.material.opacity = 0;
+            continue;
+          }
+          const bt = age / bp.life;
+          const fade = Math.pow(Math.sin(Math.min(1, bt) * Math.PI), 1.1);
+          const sc = (0.16 + bt * 0.92) * bp.size;
+          bp.sp.position.set(
+            Math.sin(bt * 3.4 + bp.sw) * 0.16 + bp.drift * bt * 0.5,
+            1.0 + bt * 1.15,
+            -0.02 + Math.cos(bt * 2.8 + bp.sw) * 0.12 + bp.drift * 0.28
+          );
+          bp.sp.scale.set(sc * 1.2, sc * 0.94, 1);
+          bp.sp.material.opacity = fade * 0.62;
+          bp.sp.material.rotation = bp.sw + age * 0.22;
+        }
+
+        for (let mi = 0; mi < bearMotes.length; mi++) {
+          const mo = bearMotes[mi];
+          const mt = (t * mo.spd + mo.ph) % 1;
+          const ma = mo.ang + t * mo.spin;
+          const mr = mo.rad * (0.8 + mt * 0.45);
+          mo.sp.position.set(Math.cos(ma) * mr, 0.15 + mt * 2.9, Math.sin(ma) * mr);
+          mo.sp.material.opacity = Math.sin(mt * Math.PI) * 0.72;
+          mo.sp.scale.setScalar(mo.size * (0.75 + mt * 0.55));
+        }
+
+        if (grassMesh && grassMaterial) {
+          grassMaterial.uniforms.uTime.value = t;
+        }
+      }
+
+      /* 彝族姑娘：也自己在草地上走，走走停停 */
+      if (yiGirl.visible && yiBody) {
+        const ys = yiState;
+        const dtc = Math.min(dt, 0.05);
+        ys.timer -= dtc;
+
+        if (ys.mode === 'walk') {
+          const dx = ys.tx - ys.x, dz = ys.tz - ys.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist < 0.7 || ys.timer <= 0) {
+            ys.mode = 'idle';
+            ys.timer = 1.1 + Math.random() * 2.4;
+          } else {
+            const stepLen = Math.min(dist, 0.85 * dtc);
+            ys.x += dx / dist * stepLen;
+            ys.z += dz / dist * stepLen;
+            ys.yaw += wrapPi(Math.atan2(dx, dz) - ys.yaw) * Math.min(dtc * 2.2, 1);
+          }
+        } else if (ys.timer <= 0) {
+          const ang = ys.sector + (Math.random() - 0.5) * 1.8;
+          const rr = 14 + Math.random() * 12;
+          ys.tx = Math.cos(ang) * rr;
+          ys.tz = Math.sin(ang) * rr;
+          ys.mode = 'walk';
+          ys.timer = 24;
+        }
+
+        /* 不进树里、不出草地边，也不踩熊窝 */
+        const yd = Math.hypot(ys.x, ys.z);
+        if (yd < 12.0) {
+          ys.x *= 12.0 / yd;
+          ys.z *= 12.0 / yd;
+          ys.tx = ys.x;
+          ys.tz = ys.z;
+        } else if (yd > 29) {
+          ys.x *= 29 / yd;
+          ys.z *= 29 / yd;
+        }
+        const ybx = ys.x - lyingBear.position.x, ybz = ys.z - lyingBear.position.z;
+        const ybd = Math.hypot(ybx, ybz);
+        if (ybd > 0.001 && ybd < 7.6) {
+          ys.x = lyingBear.position.x + ybx / ybd * 7.6;
+          ys.z = lyingBear.position.z + ybz / ybd * 7.6;
+        }
+
+        yiGirl.position.set(ys.x, 0, ys.z);
+        yiGirl.rotation.y = ys.yaw;
+        const walking = ys.mode === 'walk' ? 1 : 0;
+        yiBody.position.y = Math.abs(Math.sin(t * 2.0)) * 0.03 * walking;
+        yiBody.rotation.z = Math.sin(t * 2.0) * 0.016 * walking;
+        yiBody.scale.y = 1 + Math.sin(t * 1.5) * 0.008;
+      }
+
+      /* 小公主：随便走走、小跑两步、蹲下来摸摸小熊的肚子 */
+      if (princess.visible) {
+        const st = princessState;
+        const bearX = lyingBear.position.x, bearZ = lyingBear.position.z;
+        const dtc = Math.min(dt, 0.05);
+
+        /* 挑一个落点：绕着小熊，但别进树里、也别走太远 */
+        const pickTarget = (rr) => {
+          const ang = Math.random() * Math.PI * 2;
+          let tx = bearX + Math.cos(ang) * rr;
+          let tz = bearZ + Math.sin(ang) * rr;
+          const rad = Math.hypot(tx, tz);
+          if (rad < 11.6) {
+            tx *= 11.6 / rad;
+            tz *= 11.6 / rad;
+          } else if (rad > 23) {
+            tx *= 23 / rad;
+            tz *= 23 / rad;
+          }
+          return [tx, tz];
+        };
+
+        if (st.mode === 'idle') {
+          st.timer -= dtc;
+          if (st.timer <= 0) {
+            const roll = Math.random();
+            if (roll < 0.5) {
+              const pt = pickTarget(2.0 + Math.random() * 1.0);
+              st.tx = pt[0];
+              st.tz = pt[1];
+              st.mode = 'walk';
+            } else if (roll < 0.74) {
+              const pt = pickTarget(5.0 + Math.random() * 2.6);
+              st.tx = pt[0];
+              st.tz = pt[1];
+              st.mode = 'run';
+            } else {
+              st.timer = 1.5 + Math.random() * 2.2;
+            }
+          }
+        }
+
+        if (st.mode === 'walk' || st.mode === 'run') {
+          const dx = st.tx - princess.position.x;
+          const dz = st.tz - princess.position.z;
+          const dist = Math.hypot(dx, dz);
+          const spd = st.mode === 'run' ? 3.0 : 1.2;
+          const stepLen = Math.min(dist, spd * dtc);
+
+          if (dist > 0.001) {
+            princess.position.x += dx / dist * stepLen;
+            princess.position.z += dz / dist * stepLen;
+            const want = Math.atan2(dx, dz);
+            st.yaw += wrapPi(want - st.yaw) * Math.min(dtc * 6, 1);
+          }
+
+          st.bob += dtc * (st.mode === 'run' ? 13 : 7.5);
+          const amp = st.mode === 'run' ? 0.11 : 0.045;
+          princessBody.position.y = Math.abs(Math.sin(st.bob)) * amp;
+          princessBody.rotation.z = Math.sin(st.bob) * (st.mode === 'run' ? 0.07 : 0.03);
+          princessBody.scale.y = 1;
+          if (princessArm) {
+            princessArm.rotation.x = Math.sin(st.bob) * (st.mode === 'run' ? 0.5 : 0.2);
+          }
+
+          if (dist <= spd * dtc + 0.03) {
+            const nearBear = Math.hypot(princess.position.x - bearX, princess.position.z - bearZ) < 2.7;
+            princessBody.position.y = 0;
+            princessBody.rotation.z = 0;
+            if (princessArm) princessArm.rotation.x = 0;
+            if (nearBear) {
+              st.mode = 'pet';
+              st.timer = 4.8;
+            } else {
+              st.mode = 'idle';
+              st.timer = 1.3 + Math.random() * 2.4;
+            }
+          }
+        }
+
+        if (st.mode === 'pet') {
+          st.timer -= dtc;
+          const q = Math.min(1, Math.max(0, (4.8 - st.timer) / 0.7));
+          /* 蹲下，一只手伸过去拍肚子 */
+          princessBody.scale.y = 1 - 0.17 * q;
+          princessBody.position.y = -0.13 * q;
+          princessBody.rotation.z = 0;
+          if (princessArm) {
+            princessArm.rotation.x = -0.95 * q + Math.sin(t * 3.6) * 0.24 * q;
+          }
+          st.yaw += wrapPi(
+            Math.atan2(bearX - princess.position.x, bearZ - princess.position.z) - st.yaw
+          ) * Math.min(dtc * 4, 1);
+
+          if (st.timer <= 0) {
+            st.mode = 'idle';
+            st.timer = 1.6 + Math.random() * 2.2;
+            princessBody.scale.y = 1;
+            princessBody.position.y = 0;
+            if (princessArm) princessArm.rotation.x = 0;
+          }
+        }
+
+        if (st.mode === 'idle') {
+          /* 站着轻轻呼吸、慢慢扭身张望 */
+          princessBody.scale.y = 1 + Math.sin(t * 1.6) * 0.008;
+          princessBody.position.y = Math.sin(t * 1.6) * 0.012;
+          st.yaw += Math.sin(t * 0.45) * dtc * 0.4;
+        }
+
+        princess.rotation.y = st.yaw;
+
+        /* 别走进树里 */
+        const prad = Math.hypot(princess.position.x, princess.position.z);
+        if (prad < 10.4) {
+          princess.position.x *= 10.4 / prad;
+          princess.position.z *= 10.4 / prad;
+        }
+      }
+
+      /* 三个人各走各的，彼此隔开一段距离，不许挤在一起 */
+      if (gege.visible && yiGirl.visible) {
+        const sepFrom = function (obj, st, ox, oz, minD) {
+          const dx = st.x - ox, dz = st.z - oz;
+          const dd = Math.hypot(dx, dz);
+          if (dd > 0.001 && dd < minD) {
+            st.x = ox + dx / dd * minD;
+            st.z = oz + dz / dd * minD;
+            obj.position.set(st.x, 0, st.z);
+          }
+        };
+        sepFrom(gege, gegeState, princess.position.x, princess.position.z, 6.2);
+        sepFrom(yiGirl, yiState, princess.position.x, princess.position.z, 6.2);
+
+        /* 格格和彝族姑娘之间也互相推开 */
+        const bx = gegeState.x - yiState.x, bz = gegeState.z - yiState.z;
+        const bd = Math.hypot(bx, bz);
+        if (bd > 0.001 && bd < 6.2) {
+          const push = (6.2 - bd) / 2;
+          gegeState.x += bx / bd * push;
+          gegeState.z += bz / bd * push;
+          yiState.x -= bx / bd * push;
+          yiState.z -= bz / bd * push;
+          gege.position.set(gegeState.x, 0, gegeState.z);
+          yiGirl.position.set(yiState.x, 0, yiState.z);
+        }
+
+        /* 推开之后还不能进树里 */
+        [[gege, gegeState], [yiGirl, yiState]].forEach(function (pr) {
+          const rr = Math.hypot(pr[1].x, pr[1].z);
+          if (rr < 11.8) {
+            pr[1].x *= 11.8 / rr;
+            pr[1].z *= 11.8 / rr;
+            pr[0].position.set(pr[1].x, 0, pr[1].z);
+          }
+        });
       }
 
       if (!intro.active && !orbit.dragging) {
@@ -3417,7 +5241,7 @@
       const h = window.innerHeight;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.6 : 2));
       renderer.setSize(w, h, false);
       const pr = renderer.getPixelRatio();
       materials.forEach(function (m) { m.uniforms.uPixelRatio.value = pr; });
@@ -3428,9 +5252,9 @@
 
     /* ---------------------------- 启动 ---------------------------- */
 
-    /* 左上角：从 2021-07-31 00:00 起，实时走秒 */
+    /* 左上角：从 2021-07-31 20:00 起，实时走秒 */
     (function () {
-      const START = new Date(2021, 6, 31, 0, 0, 0).getTime();
+      const START = new Date(2021, 6, 31, 20, 0, 0).getTime();
       const dEl = document.getElementById('anniD');
       const hEl = document.getElementById('anniH');
       const mEl = document.getElementById('anniM');
