@@ -190,42 +190,37 @@
     padding: 0;
     margin-top: 4px;
     border-radius: 999px;
-    border: 1px solid rgba(246, 217, 138, .45);
-    background: rgba(12, 18, 32, .62);
-    color: rgba(255, 246, 216, .92);
+    border: 1px solid rgba(246, 217, 138, .22);
+    background: rgba(12, 18, 32, .34);
+    color: rgba(255, 246, 216, .5);
     font-size: 16px;
     line-height: 1;
     letter-spacing: 0;
     cursor: pointer;
     pointer-events: auto;
     backdrop-filter: blur(6px);
-    box-shadow: 0 0 12px rgba(246, 217, 138, .22), 0 2px 10px rgba(0, 0, 0, .35);
-    opacity: .82;
-    animation: dockPulse 3.4s ease-in-out infinite;
-    transition: opacity .3s, border-color .3s, color .3s, transform .3s, background .3s;
-  }
-
-  @keyframes dockPulse {
-    0%, 100% { box-shadow: 0 0 8px rgba(246, 217, 138, .16), 0 2px 10px rgba(0, 0, 0, .35); }
-    50% { box-shadow: 0 0 18px rgba(246, 217, 138, .45), 0 2px 10px rgba(0, 0, 0, .35); }
+    box-shadow: none;
+    opacity: .72;
+    transition: opacity .25s, border-color .25s, color .25s, transform .25s, background .25s, box-shadow .25s;
   }
 
   .dock-toggle:hover,
   .dock.open .dock-toggle {
     opacity: 1;
-    border-color: rgba(246, 217, 138, .8);
-    color: #fff6d8;
-    background: rgba(12, 18, 32, .82);
-    animation: none;
+    border-color: rgba(255, 242, 205, .95);
+    color: #fffdf3;
+    background: rgba(20, 28, 46, .92);
+    box-shadow: 0 0 24px rgba(246, 217, 138, .7), 0 2px 12px rgba(0, 0, 0, .45);
+    transform: scale(1.08);
   }
 
   .dock.open .dock-toggle { transform: rotate(180deg); }
 
   .btn {
     appearance: none;
-    border: 1px solid rgba(246, 217, 138, .28);
-    background: rgba(9, 14, 26, .5);
-    color: rgba(244, 233, 205, .82);
+    border: 1px solid rgba(246, 217, 138, .16);
+    background: rgba(9, 14, 26, .34);
+    color: rgba(244, 233, 205, .6);
     border-radius: 999px;
     padding: 10px 18px;
     font-family: ui-sans-serif, system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -237,7 +232,7 @@
     white-space: nowrap;
   }
 
-  .btn:hover { border-color: rgba(246, 217, 138, .6); color: #fff6d8; transform: translateY(-1px); }
+  .btn:hover { border-color: rgba(246, 217, 138, .7); color: #fff6d8; background: rgba(9, 14, 26, .66); transform: translateY(-1px); }
   .btn.on { background: rgba(246, 217, 138, .18); border-color: rgba(246, 217, 138, .75); color: #fff6d8; }
 
   .hint {
@@ -1940,6 +1935,7 @@
           const res = await fetch(url, { method: 'HEAD' });
           if (res.ok) {
             setTrack(url);
+            autoplayMusic();
             return;
           }
         } catch (err) {
@@ -2052,6 +2048,66 @@
         audio.nextTime += dur;
         audio.index = (audio.index + 1) % MELODY.length;
       }
+    }
+
+    function setMusicUI(on) {
+      const b = document.getElementById('btnMusic');
+      if (!b) return;
+      b.classList.toggle('on', !!on);
+      b.textContent = on ? '🔕 音乐播放中' : '🔔 背景音乐';
+    }
+
+    /* 打开就自动放：先试静音自动播放，被浏览器拦下就等第一次点触立刻出声 */
+    function autoplayMusic() {
+      const el = audio.el;
+      if (!el) return;
+
+      const audible = function () {
+        el.muted = false;
+        el.volume = 0.8;
+        const p = el.play();
+        if (p && p.catch) p.catch(function () {});
+        audio.playing = true;
+        setMusicUI(true);
+      };
+
+      const waitFirstTouch = function () {
+        const names = ['pointerdown', 'touchstart', 'keydown'];
+        const kick = function (ev) {
+          if (ev && ev.target && ev.target.closest && ev.target.closest('.btn')) return;
+          names.forEach(function (n) { window.removeEventListener(n, kick, true); });
+          audible();
+        };
+        names.forEach(function (n) { window.addEventListener(n, kick, true); });
+      };
+
+      el.muted = true;
+      el.volume = 0;
+      const pr = el.play();
+      if (!pr || !pr.then) { audible(); return; }
+
+      pr.then(function () {
+        audio.playing = true;
+        setMusicUI(true);
+        const names = ['pointerdown', 'touchstart', 'keydown'];
+        const unmute = function (ev) {
+          if (ev && ev.target && ev.target.closest && ev.target.closest('.btn')) return;
+          names.forEach(function (n) { window.removeEventListener(n, unmute, true); });
+          let v = 0;
+          el.muted = false;
+          el.volume = 0;
+          const id = window.setInterval(function () {
+            v = Math.min(0.8, v + 0.05);
+            el.volume = v;
+            if (v >= 0.8) window.clearInterval(id);
+          }, 45);
+        };
+        names.forEach(function (n) { window.addEventListener(n, unmute, true); });
+      }).catch(function () {
+        el.muted = false;
+        el.volume = 0.8;
+        waitFirstTouch();
+      });
     }
 
     function startMusic() {
