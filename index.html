@@ -145,7 +145,7 @@
 
   .anni .cap {
     font-family: "Dancing Script", "Segoe Script", "Bradley Hand", cursive;
-    font-size: clamp(11px, 1.15vw, 14px);
+    font-size: clamp(13px, 1.35vw, 17px);
     font-weight: 700;
     letter-spacing: .06em;
     color: rgba(255, 238, 200, .52);
@@ -157,7 +157,7 @@
     display: flex;
     align-items: baseline;
     font-family: "Dancing Script", "Segoe Script", "Bradley Hand", cursive;
-    font-size: clamp(17px, 2.1vw, 24px);
+    font-size: clamp(22px, 2.5vw, 30px);
     font-weight: 700;
     letter-spacing: .02em;
     background-image: linear-gradient(100deg,
@@ -190,6 +190,20 @@
   }
 
   body.opening .anni { opacity: 0; }
+
+  /* 中等屏幕：标题占比大，计时下移到标题左下方，避免压字 */
+  @media (max-width: 1100px) {
+    .anni { top: calc(env(safe-area-inset-top, 0px) + 108px); }
+    .anni .cap { font-size: 13px; }
+    .anni .nums { font-size: 24px; }
+  }
+
+  /* 手机上标题很大，计时挪到标题下面，左上角对齐 */
+  @media (max-width: 720px) {
+    .anni { top: calc(env(safe-area-inset-top, 0px) + 92px); }
+    .anni .cap { font-size: 12px; }
+    .anni .nums { font-size: 21px; }
+  }
 
   .hud .sub {
     margin: 12px 0 0;
