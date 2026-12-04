@@ -185,30 +185,38 @@
   /* 折叠时只有一个极小的悬浮把手，几乎不挡画面 */
   .dock-toggle {
     appearance: none;
-    width: 26px;
-    height: 26px;
+    width: 34px;
+    height: 34px;
     padding: 0;
     margin-top: 4px;
     border-radius: 999px;
-    border: 1px solid rgba(246, 217, 138, .18);
-    background: rgba(9, 14, 26, .22);
-    color: rgba(246, 217, 138, .34);
-    font-size: 13px;
+    border: 1px solid rgba(246, 217, 138, .45);
+    background: rgba(12, 18, 32, .62);
+    color: rgba(255, 246, 216, .92);
+    font-size: 16px;
     line-height: 1;
     letter-spacing: 0;
     cursor: pointer;
     pointer-events: auto;
-    backdrop-filter: blur(4px);
-    opacity: .5;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 0 12px rgba(246, 217, 138, .22), 0 2px 10px rgba(0, 0, 0, .35);
+    opacity: .82;
+    animation: dockPulse 3.4s ease-in-out infinite;
     transition: opacity .3s, border-color .3s, color .3s, transform .3s, background .3s;
+  }
+
+  @keyframes dockPulse {
+    0%, 100% { box-shadow: 0 0 8px rgba(246, 217, 138, .16), 0 2px 10px rgba(0, 0, 0, .35); }
+    50% { box-shadow: 0 0 18px rgba(246, 217, 138, .45), 0 2px 10px rgba(0, 0, 0, .35); }
   }
 
   .dock-toggle:hover,
   .dock.open .dock-toggle {
     opacity: 1;
-    border-color: rgba(246, 217, 138, .5);
-    color: rgba(255, 246, 216, .85);
-    background: rgba(9, 14, 26, .5);
+    border-color: rgba(246, 217, 138, .8);
+    color: #fff6d8;
+    background: rgba(12, 18, 32, .82);
+    animation: none;
   }
 
   .dock.open .dock-toggle { transform: rotate(180deg); }
