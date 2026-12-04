@@ -433,6 +433,7 @@
       <button class="btn" id="btnMusicAdd" type="button">🎵 加音乐</button>
       <button class="btn" id="btnGesture" type="button">🖐 手势控制</button>
       <button class="btn" id="btnPhoto" type="button">🖼 加照片</button>
+      <button class="btn" id="btnReplay" type="button">↻ 重播</button>
     </div>
     <button class="dock-toggle" id="dockToggle" type="button" aria-label="展开菜单" aria-expanded="false">⋯</button>
   </div>
@@ -2408,6 +2409,7 @@
     const btnMusicAdd = document.getElementById('btnMusicAdd');
     const btnGesture = document.getElementById('btnGesture');
     const btnPhoto = document.getElementById('btnPhoto');
+    const btnReplay = document.getElementById('btnReplay');
     const filePicker = document.getElementById('filePicker');
     const musicPicker = document.getElementById('musicPicker');
     const dropzone = document.getElementById('dropzone');
@@ -2436,9 +2438,11 @@
       if (dock.classList.contains('open') && !dock.contains(e.target)) setDock(false);
     }, true);
 
-    [btnMusic, btnMusicAdd, btnGesture, btnPhoto].forEach(function (b) {
+    [btnMusic, btnMusicAdd, btnGesture, btnPhoto, btnReplay].forEach(function (b) {
       b.addEventListener('click', function () { setDock(false); });
     });
+
+    btnReplay.addEventListener('click', function () { replayShow(); });
 
     btnMusic.addEventListener('click', function () {
       if (audio.playing) {
@@ -2872,6 +2876,58 @@
         document.body.classList.remove('opening');
       }
       return 0;
+    }
+
+    /* 从头再演一遍：礼盒复位 → 星光 → 汇聚成树，音乐也回到 0:00 */
+    function replayShow() {
+      if (giftGreen.transparent) {
+        giftGreen.transparent = false;
+        giftGold.transparent = false;
+      }
+      giftGreen.opacity = 1;
+      giftGold.opacity = 1;
+      giftGreen.needsUpdate = true;
+      giftGold.needsUpdate = true;
+
+      giftLid.position.y = 3.8;
+      giftLid.rotation.set(0, 0, 0);
+      introGroup.visible = true;
+      introGroup.scale.setScalar(0.16);
+      introGroup.rotation.y = 0;
+      introGroup.position.y = 0;
+      boxGlow.material.opacity = 0;
+      groundGlow.material.opacity = 0;
+
+      treeGroup.visible = false;
+      treeGroup.scale.setScalar(1);
+      starGroup.visible = false;
+      starGroup.scale.setScalar(0.001);
+      photoGroup.visible = false;
+      toyGroup.visible = false;
+      critterGroup.visible = false;
+
+      flares.forEach(function (sp) { sp.visible = false; sp.material.opacity = 0; });
+      materials.forEach(function (m) {
+        m.uniforms.uBurst.value = 0;
+        m.uniforms.uConverge.value = 1;
+      });
+      introConverge = 1;
+      introSpin = 0.6;
+
+      flashEl.style.opacity = '0';
+      document.body.classList.add('opening');
+
+      orbit.radius = 18.5;
+      orbit.phi = 1.42;
+      orbit.theta = 0.6;
+      orbit.target.y = 2.6;
+
+      intro.active = true;
+      introSeq.start = performance.now();
+      introSeq.skip = false;
+
+      setDock(false);
+      flashHint('再来一遍');
     }
 
     /* ---------------------------- 写实极光天空 ---------------------------- */
