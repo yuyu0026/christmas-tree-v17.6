@@ -168,8 +168,50 @@
     gap: 10px;
     flex-wrap: wrap;
     justify-content: center;
-    pointer-events: auto;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(14px) scale(.94);
+    transition: opacity .32s ease, transform .36s cubic-bezier(.2, .8, .25, 1), visibility .32s;
   }
+
+  .dock.open .buttons {
+    pointer-events: auto;
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+
+  /* 折叠时只有一个极小的悬浮把手，几乎不挡画面 */
+  .dock-toggle {
+    appearance: none;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    margin-top: 4px;
+    border-radius: 999px;
+    border: 1px solid rgba(246, 217, 138, .18);
+    background: rgba(9, 14, 26, .22);
+    color: rgba(246, 217, 138, .34);
+    font-size: 13px;
+    line-height: 1;
+    letter-spacing: 0;
+    cursor: pointer;
+    pointer-events: auto;
+    backdrop-filter: blur(4px);
+    opacity: .5;
+    transition: opacity .3s, border-color .3s, color .3s, transform .3s, background .3s;
+  }
+
+  .dock-toggle:hover,
+  .dock.open .dock-toggle {
+    opacity: 1;
+    border-color: rgba(246, 217, 138, .5);
+    color: rgba(255, 246, 216, .85);
+    background: rgba(9, 14, 26, .5);
+  }
+
+  .dock.open .dock-toggle { transform: rotate(180deg); }
 
   .btn {
     appearance: none;
@@ -191,6 +233,11 @@
   .btn.on { background: rgba(246, 217, 138, .18); border-color: rgba(246, 217, 138, .75); color: #fff6d8; }
 
   .hint {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: clamp(58px, 8vh, 84px);
+    z-index: 4;
     font-family: ui-sans-serif, system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
     font-size: 11.5px;
     letter-spacing: .18em;
@@ -375,6 +422,8 @@
     <div class="status" id="gstatus">摄像头未开启</div>
   </div>
 
+  <div class="hint" id="hint"></div>
+
   <div class="dock">
     <div class="buttons">
       <button class="btn" id="btnMusic" type="button">🔔 背景音乐</button>
@@ -382,7 +431,7 @@
       <button class="btn" id="btnGesture" type="button">🖐 手势控制</button>
       <button class="btn" id="btnPhoto" type="button">🖼 加照片</button>
     </div>
-    <div class="hint" id="hint"></div>
+    <button class="dock-toggle" id="dockToggle" type="button" aria-label="展开菜单" aria-expanded="false">⋯</button>
   </div>
 
   <div class="dropzone" id="dropzone">松手放照片或音乐</div>
@@ -2159,22 +2208,34 @@
       }
     }
 
+    const IS_TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0;
+
     async function startGesture() {
       if (gesture.loading || gesture.active) return;
       gesture.loading = true;
       gpanel.classList.add('on');
       setStatus('正在请求摄像头…');
+      
 
       try {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
           throw new Error('当前页面无法调用摄像头');
         }
-        gesture.stream = await navigator.mediaDevices.getUserMedia({
-          video: { width: 640, height: 480, facingMode: 'user' },
-          audio: false,
-        });
+        let stream = null;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'user' }, width: { ideal: 640 }, height: { ideal: 480 } },
+            audio: false,
+          });
+        } catch (e1) {
+          /* 部分手机不接受带约束的请求，退回最宽松的写法 */
+          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        }
+        gesture.stream = stream;
+        gvideo.muted = true;
+        gvideo.setAttribute('playsinline', '');
         gvideo.srcObject = gesture.stream;
-        await gvideo.play();
+        try { await gvideo.play(); } catch (e2) { /* iOS 偶尔拒绝，pumpHands 里会继续重试 */ }
 
         setStatus('正在加载手势模型…');
         await loadScript('./assets/mediapipe/hands/hands.js');
@@ -2184,9 +2245,9 @@
         gesture.hands = new Hands({ locateFile: function (file) { return base + file; } });
         gesture.hands.setOptions({
           maxNumHands: 1,
-          modelComplexity: 1,
-          minDetectionConfidence: 0.6,
-          minTrackingConfidence: 0.5,
+          modelComplexity: IS_TOUCH ? 0 : 1,
+          minDetectionConfidence: 0.55,
+          minTrackingConfidence: 0.45,
         });
         gesture.hands.onResults(onHandsResults);
 
@@ -2200,15 +2261,29 @@
       } catch (err) {
         gesture.loading = false;
         const msg = err && err.message ? err.message : '未知错误';
-        setStatus('启动失败：' + msg + '<br>手势需要 https 或 localhost 环境');
+        const low = msg.toLowerCase();
+        let tip = '手势需要 https 或 localhost 环境';
+        if (low.indexOf('denied') >= 0 || low.indexOf('permission') >= 0) {
+          tip = '请在浏览器里允许使用摄像头，然后重新点开手势控制';
+        } else if (low.indexOf('notfound') >= 0 || low.indexOf('devices') >= 0) {
+          tip = '没找到可用的摄像头';
+        } else if (IS_TOUCH) {
+          tip = '如果是微信/App 内置浏览器，请点右上角用 Safari 或 Chrome 打开再试';
+        }
+        setStatus('启动失败：' + msg + '<br>' + tip);
         stopGesture(false);
       }
     }
 
     async function pumpHands() {
       if (!gesture.active) return;
-      if (gvideo.readyState >= 2 && gvideo.currentTime !== gesture.lastTime && !gesture.sending) {
+      const now = performance.now();
+      if (gvideo.paused) { try { await gvideo.play(); } catch (err) { /* 继续等 */ } }
+      const gap = IS_TOUCH ? 55 : 0;
+      if (gvideo.readyState >= 2 && gvideo.currentTime !== gesture.lastTime && !gesture.sending
+        && now - (gesture.lastSend || 0) >= gap) {
         gesture.lastTime = gvideo.currentTime;
+        gesture.lastSend = now;
         gesture.sending = true;
         try {
           await gesture.hands.send({ image: gvideo });
@@ -2254,6 +2329,34 @@
     const filePicker = document.getElementById('filePicker');
     const musicPicker = document.getElementById('musicPicker');
     const dropzone = document.getElementById('dropzone');
+
+    /* 折叠式底栏：平时只留一个极小的悬浮把手，点开才出现四个按钮 */
+    const dock = document.querySelector('.dock');
+    const dockToggle = document.getElementById('dockToggle');
+    let dockTimer = 0;
+
+    function setDock(open) {
+      dock.classList.toggle('open', open);
+      dockToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      dockToggle.textContent = open ? '▾' : '⋯';
+      clearTimeout(dockTimer);
+      if (open) {
+        dockTimer = setTimeout(function () { setDock(false); }, 7000);
+      }
+    }
+
+    dockToggle.addEventListener('click', function (e) {
+      e.stopPropagation();
+      setDock(!dock.classList.contains('open'));
+    });
+
+    document.addEventListener('pointerdown', function (e) {
+      if (dock.classList.contains('open') && !dock.contains(e.target)) setDock(false);
+    }, true);
+
+    [btnMusic, btnMusicAdd, btnGesture, btnPhoto].forEach(function (b) {
+      b.addEventListener('click', function () { setDock(false); });
+    });
 
     btnMusic.addEventListener('click', function () {
       if (audio.playing) {
