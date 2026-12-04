@@ -2,7 +2,7 @@
    页面走「网络优先」，其余同源静态资源走「缓存优先」，
    这样装到桌面后断网也能打开，改版后刷新就能拿到新页面。 */
 
-const VERSION = 'ct-v17.6-2';
+const VERSION = 'ct-v17.7-1';
 const CORE = [
   './',
   './index.html',
