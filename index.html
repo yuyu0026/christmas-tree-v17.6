@@ -25,11 +25,80 @@
   html, body {
     margin: 0;
     height: 100%;
-    background: radial-gradient(120% 90% at 50% 8%, #0b1730 0%, #060b18 45%, #03050c 100%);
+    background: linear-gradient(180deg, #01060f 0%, #03131f 42%, #020a10 100%);
     color: #f4ecd8;
     font-family: "Georgia", "Songti SC", "Noto Serif SC", serif;
     overflow: hidden;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ---------------- 极光天空 ---------------- */
+  #aurora {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+  }
+  #aurora .au {
+    position: absolute;
+    left: -25%;
+    top: -16%;
+    width: 150%;
+    height: 64%;
+    mix-blend-mode: screen;
+    transform-origin: 50% 0;
+    will-change: transform, opacity;
+  }
+  #aurora::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(1, 6, 12, 0) 26%, rgba(1, 8, 14, 0.55) 48%, rgba(1, 8, 14, 0.88) 66%, rgba(1, 8, 14, 0.97) 100%);
+  }
+  #aurora .au1 {
+    opacity: 0.55;
+    filter: blur(30px) saturate(1.2);
+    background:
+      radial-gradient(13% 112% at 12% 0%, rgba(70, 255, 190, 0.55), rgba(0, 0, 0, 0) 62%),
+      radial-gradient(9% 96% at 25% 0%, rgba(120, 255, 220, 0.34), rgba(0, 0, 0, 0) 60%),
+      radial-gradient(15% 120% at 41% 0%, rgba(60, 240, 255, 0.4), rgba(0, 0, 0, 0) 64%),
+      radial-gradient(10% 100% at 56% 0%, rgba(120, 255, 195, 0.38), rgba(0, 0, 0, 0) 62%),
+      radial-gradient(14% 116% at 72% 0%, rgba(70, 255, 170, 0.46), rgba(0, 0, 0, 0) 64%),
+      radial-gradient(9% 92% at 87% 0%, rgba(130, 150, 255, 0.26), rgba(0, 0, 0, 0) 62%);
+    animation: auSway 24s ease-in-out infinite alternate;
+  }
+  #aurora .au2 {
+    opacity: 0.4;
+    filter: blur(14px) saturate(1.15);
+    -webkit-mask-image: repeating-linear-gradient(92deg, #000 0 5px, rgba(0, 0, 0, 0) 5px 17px);
+    mask-image: repeating-linear-gradient(92deg, #000 0 5px, rgba(0, 0, 0, 0) 5px 17px);
+    background:
+      radial-gradient(11% 118% at 18% 0%, rgba(90, 255, 200, 0.5), rgba(0, 0, 0, 0) 66%),
+      radial-gradient(9% 110% at 36% 0%, rgba(150, 255, 225, 0.4), rgba(0, 0, 0, 0) 68%),
+      radial-gradient(12% 114% at 60% 0%, rgba(110, 255, 230, 0.42), rgba(0, 0, 0, 0) 68%),
+      radial-gradient(8% 100% at 79% 0%, rgba(80, 240, 255, 0.36), rgba(0, 0, 0, 0) 66%);
+    animation: auCurtain 17s ease-in-out infinite alternate;
+  }
+  #aurora .au3 {
+    opacity: 0.28;
+    filter: blur(9px);
+    -webkit-mask-image: repeating-linear-gradient(88deg, #000 0 3px, rgba(0, 0, 0, 0) 3px 11px);
+    mask-image: repeating-linear-gradient(88deg, #000 0 3px, rgba(0, 0, 0, 0) 3px 11px);
+    background:
+      radial-gradient(9% 104% at 30% 0%, rgba(190, 255, 230, 0.45), rgba(0, 0, 0, 0) 62%),
+      radial-gradient(8% 100% at 68% 0%, rgba(160, 255, 240, 0.38), rgba(0, 0, 0, 0) 62%);
+    animation: auCurtain 12s ease-in-out infinite alternate-reverse;
+  }
+  @keyframes auSway {
+    0% { transform: translate3d(-3%, 0, 0) scaleY(1) skewX(-4deg); opacity: 0.5; }
+    50% { transform: translate3d(2%, -1.5%, 0) scaleY(1.1) skewX(3deg); opacity: 0.72; }
+    100% { transform: translate3d(6%, 0, 0) scaleY(1.05) skewX(-2deg); opacity: 0.55; }
+  }
+  @keyframes auCurtain {
+    0% { transform: translate3d(-4%, 0, 0) skewX(-6deg) scaleY(1); opacity: 0.32; }
+    50% { transform: translate3d(3%, -2%, 0) skewX(4deg) scaleY(1.14); opacity: 0.55; }
+    100% { transform: translate3d(7%, 0, 0) skewX(-3deg) scaleY(1.06); opacity: 0.38; }
   }
 
   #scene {
@@ -39,6 +108,7 @@
     height: 100%;
     display: block;
     touch-action: none;
+    z-index: 1;
   }
 
   .vignette {
@@ -234,11 +304,79 @@
     .gpanel .status { font-size: 10px; min-height: 40px; }
     .btn { padding: 9px 13px; font-size: 11.5px; letter-spacing: .06em; }
   }
+/* ---------------- 飘浮的 Young Lee ---------------- */
+  #floats {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 6;
+  }
+  .float-tag {
+    position: absolute;
+    left: 0;
+    top: var(--top, 20%);
+    white-space: nowrap;
+    font-family: "Cinzel Decorative", "Palatino Linotype", Georgia, serif;
+    font-style: italic;
+    font-weight: 700;
+    font-size: var(--size, 12px);
+    letter-spacing: 0.16em;
+    background: linear-gradient(100deg, #707a85 0%, #dfe7ef 22%, #ffffff 38%, #a8b2be 56%, #f4f8fc 74%, #707a85 100%);
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 5px rgba(236, 245, 255, 0.5));
+    opacity: 0;
+    animation: floatDrift var(--dur, 36s) linear var(--delay, 0s) infinite,
+      floatShine 5.5s ease-in-out infinite;
+  }
+  @keyframes floatDrift {
+    0% { transform: translate3d(-16vw, 0, 0) rotate(-3deg); opacity: 0; }
+    7% { opacity: 0.92; }
+    48% { transform: translate3d(44vw, -16px, 0) rotate(2deg); opacity: 0.95; }
+    93% { opacity: 0.82; }
+    100% { transform: translate3d(112vw, -4px, 0) rotate(-2deg); opacity: 0; }
+  }
+  @keyframes floatShine {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+
+  /* 开场：HUD 先隐藏，白光层叠在最上面 */
+  .hud, #floats { transition: opacity 1.6s ease, transform 1.6s ease; }
+  body.opening .hud { opacity: 0; transform: translateY(10px); }
+  body.opening #floats { opacity: 0; }
+  #flash {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    pointer-events: none;
+    opacity: 0;
+    background:
+      radial-gradient(circle at 50% 46%, #ffffff 0%, rgba(255, 253, 242, 0.96) 20%,
+        rgba(255, 244, 214, 0.72) 40%, rgba(255, 238, 198, 0.22) 62%, rgba(255, 235, 190, 0) 78%);
+  }
 </style>
 </head>
-<body>
+<body class="opening">
   <canvas id="scene"></canvas>
   <div class="vignette"></div>
+  <div id="flash" aria-hidden="true"></div>
+
+  <div id="aurora" aria-hidden="true">
+    <span class="au au1"></span>
+    <span class="au au2"></span>
+    <span class="au au3"></span>
+  </div>
+
+  <div id="floats" aria-hidden="true">
+    <span class="float-tag" style="--dur: 34s; --delay: -6s; --top: 15%; --size: 11px;">Young Lee</span>
+    <span class="float-tag" style="--dur: 46s; --delay: -19s; --top: 43%; --size: 13px;">Young Lee</span>
+    <span class="float-tag" style="--dur: 39s; --delay: -29s; --top: 71%; --size: 10px;">Young Lee</span>
+  </div>
 
   <header class="hud">
     <h1>Merry Christmas</h1>
@@ -296,17 +434,17 @@
     const renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
-      alpha: false,
+      alpha: true,
       powerPreference: 'high-performance',
     });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(window.innerWidth, window.innerHeight, false);
-    renderer.setClearColor(0x03050c, 1);
+    renderer.setClearColor(0x03050c, 0);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.92;
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x03050c, 0.0075);
+    scene.fog = new THREE.FogExp2(0x04121a, 0.0075);
 
     const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 900);
     const clock = new THREE.Clock();
@@ -403,12 +541,15 @@
           uSoftness: { value: opts.softness || 1.9 },
           uOpacity: { value: opts.opacity === undefined ? 0.5 : opts.opacity },
           uDisperse: { value: 0 },
+          uConverge: { value: 0 },
+          uRise: { value: 1 },
         },
         vertexShader: [
           'attribute vec3 aColor;',
           'attribute float aPhase;',
           'attribute float aScale;',
           'attribute vec3 aDisp;',
+          'attribute vec3 aStart;',
           '',
           'uniform float uTime;',
           'uniform float uSize;',
@@ -416,6 +557,8 @@
           'uniform float uTwinkle;',
           'uniform float uSpeed;',
           'uniform float uDisperse;',
+          'uniform float uConverge;',
+          'uniform float uRise;',
           '',
           'varying vec3 vColor;',
           'varying float vAlpha;',
@@ -424,7 +567,12 @@
           '  float wave = sin(uTime * uSpeed + aPhase * 6.2831853);',
           '  float tw = 1.0 + uTwinkle * 0.55 * wave;',
           '',
-          '  vec3 pos = position + aDisp * uDisperse;',
+          '  vec3 pos = mix(position, aStart, uConverge);',
+          '  pos.y = 0.25 + (pos.y - 0.25) * uRise * uConverge + (pos.y - 0.25) * (1.0 - uConverge);',
+          '  float ca = cos(uConverge * 2.1);',
+          '  float sa = sin(uConverge * 2.1);',
+          '  pos.xz = mat2(ca, -sa, sa, ca) * pos.xz;',
+          '  pos += aDisp * uDisperse;',
           '  pos.x += sin(uTime * 0.55 + aPhase * 9.0) * 0.10 * (1.0 - uDisperse) + sin(uTime * 0.9 + aPhase * 12.0) * 0.9 * uDisperse;',
           '  pos.z += cos(uTime * 0.48 + aPhase * 7.0) * 0.10 * (1.0 - uDisperse) + cos(uTime * 0.75 + aPhase * 11.0) * 0.9 * uDisperse;',
           '',
@@ -476,6 +624,19 @@
       geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
       geo.setAttribute('aScale', new THREE.BufferAttribute(scales, 1));
       geo.setAttribute('aDisp', new THREE.BufferAttribute(disps, 3));
+
+      /* 开场用的起点：树心升起的一束螺旋星光 */
+      const n = positions.length / 3;
+      const start = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) {
+        const y = Math.random() * TREE.height * 0.96;
+        const a = y * 1.75 + Math.random() * 0.7;
+        const r = 1.3 + (y / TREE.height) * 2.6 + Math.random() * 0.55;
+        start[i * 3] = Math.cos(a) * r;
+        start[i * 3 + 1] = 0.25 + y;
+        start[i * 3 + 2] = Math.sin(a) * r;
+      }
+      geo.setAttribute('aStart', new THREE.BufferAttribute(start, 3));
       geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, TREE.height * 0.5, 0), TREE.height * 3);
       const points = new THREE.Points(geo, material);
       points.frustumCulled = false;
@@ -726,7 +887,7 @@
     /* ---------------------------- 地面光斑 ---------------------------- */
 
     (function buildFloor() {
-      const geo = new THREE.PlaneGeometry(140, 140);
+      const geo = new THREE.PlaneGeometry(320, 320);
       const mat = new THREE.ShaderMaterial({
         uniforms: { uTime: { value: 0 } },
         vertexShader: [
@@ -742,10 +903,12 @@
           'void main() {',
           '  float d = distance(vUv, vec2(0.5)) * 2.0;',
           '  float core = smoothstep(1.0, 0.0, d);',
-          '  float hole = smoothstep(0.02, 0.13, d);',
-          '  float ring = smoothstep(0.05, 0.0, abs(d - 0.42)) * 0.15;',
-          '  vec3 col = mix(vec3(0.03, 0.16, 0.15), vec3(0.35, 0.55, 0.30), pow(core, 1.6));',
-          '  float a = (pow(core, 2.4) * 0.72 * hole + ring * 0.5) * (0.85 + 0.15 * sin(uTime * 0.8));',
+          '  float hole = smoothstep(0.02, 0.10, d);',
+          '  float ring = smoothstep(0.07, 0.0, abs(d - 0.34)) * 0.22;',
+          '  float ring2 = smoothstep(0.09, 0.0, abs(d - 0.62)) * 0.14;',
+          '  vec3 col = mix(vec3(0.05, 0.30, 0.12), vec3(0.62, 1.0, 0.34), pow(core, 1.15));',
+          '  float flick = 0.82 + 0.18 * sin(uTime * 1.7 + d * 26.0) * sin(uTime * 0.6 + d * 7.0);',
+          '  float a = (pow(core, 1.7) * 0.62 * hole + (ring + ring2) * 0.42) * flick;',
           '  gl_FragColor = vec4(col * a, a);',
           '}'
         ].join('\n'),
@@ -755,44 +918,44 @@
       });
       const floor = new THREE.Mesh(geo, mat);
       floor.rotation.x = -Math.PI / 2;
-      floor.position.y = -0.35;
+      floor.position.y = -0.5;
       scene.add(floor);
       floorMaterial = mat;
     })();
 
-    /* ---------------------------- 地面雪光 ---------------------------- */
+    /* ---------------------------- 地面萤绿光点 ---------------------------- */
 
     (function buildGroundSparkles() {
-      const N = 900;
+      const N = 3200;
       const pos = new Float32Array(N * 3);
       const col = new Float32Array(N * 3);
       const phase = new Float32Array(N);
       const scale = new Float32Array(N);
       const disp = new Float32Array(N * 3);
 
-      const white = new THREE.Color('#dcecff');
-      const warm = new THREE.Color('#ffe2ae');
-      const ice = new THREE.Color('#9fd8ff');
+      const firefly = new THREE.Color('#aaff5e');
+      const lime = new THREE.Color('#7ef06a');
+      const pale = new THREE.Color('#d8ff9d');
 
       for (let i = 0; i < N; i++) {
-        const r = 2.2 + Math.pow(Math.random(), 0.7) * 20;
+        const r = 2.0 + Math.pow(Math.random(), 0.62) * 62;
         const a = Math.random() * Math.PI * 2;
         pos[i * 3] = Math.cos(a) * r;
-        pos[i * 3 + 1] = -0.15 + Math.random() * 0.7;
+        pos[i * 3 + 1] = -0.2 + Math.random() * 0.9;
         pos[i * 3 + 2] = Math.sin(a) * r;
 
         const pick = Math.random();
-        tmpColor.copy(pick < 0.55 ? white : pick < 0.82 ? ice : warm);
-        const k = 0.5 + Math.random() * 0.5;
+        tmpColor.copy(pick < 0.5 ? firefly : pick < 0.85 ? lime : pale);
+        const k = 0.55 + Math.random() * 0.55;
         col[i * 3] = tmpColor.r * k;
         col[i * 3 + 1] = tmpColor.g * k;
         col[i * 3 + 2] = tmpColor.b * k;
 
         phase[i] = Math.random();
-        scale[i] = 0.3 + Math.random() * 0.7;
+        scale[i] = 0.34 + Math.random() * 0.95;
       }
 
-      const mat = particleMaterial({ size: 0.6, twinkle: 1.0, speed: 1.5, softness: 2.0, opacity: 0.55 });
+      const mat = particleMaterial({ size: 0.62, twinkle: 2.1, speed: 1.9, softness: 2.0, opacity: 0.8 });
       scene.add(buildPoints(pos, col, phase, scale, disp, mat));
       materials.push(mat);
     })();
@@ -972,6 +1135,17 @@
     const MAT_PIG_DARK = toyMat(0xe28fa3);
     const MAT_PIG_SNOUT = toyMat(0xe995a8, 0.6);
     const MAT_EYE = toyMat(0x241812, 0.45);
+    const MAT_EYE_W = toyMat(0xfff8ef, 0.25);
+    const MAT_BLUSH_BEAR = toyMat(0xd8795f, 0.92);
+    const MAT_BLUSH_PIG = toyMat(0xe86b8a, 0.92);
+    const MAT_SCARF_BEAR = toyMat(0xd23b32, 0.88);
+    const MAT_SCARF_PIG = toyMat(0x3fa89b, 0.88);
+    const MAT_FUR_WHITE = toyMat(0xf7f2e7, 0.88);
+    const MAT_FUR_PINK = toyMat(0xf0a9b4, 0.85);
+    const MAT_RP = toyMat(0xd2601f, 0.82);
+    const MAT_RP_DARK = toyMat(0x8c3711, 0.86);
+    const MAT_CREAM = toyMat(0xf8e8d2, 0.8);
+    const MAT_NOSE = toyMat(0xe07b8f, 0.6);
     const MAT_STRING = toyMat(0x3a4a37, 0.95);
 
     const SPH = new THREE.SphereGeometry(1, 16, 12);
@@ -984,52 +1158,277 @@
       return m;
     }
 
-    function makeBear() {
+    function smileMesh(radius, mat) {
+      const m = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.017, 6, 18, Math.PI), mat);
+      m.rotation.z = Math.PI;
+      return m;
+    }
+
+    function scarfAround(g, mat, radius, y) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.082, 10, 28), mat);
+      ring.position.set(0, y, 0.01);
+      ring.rotation.x = Math.PI / 2;
+      g.add(ring);
+      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.27, 0.065), mat);
+      tail.position.set(0.12, y - 0.19, 0.32);
+      tail.rotation.z = -0.14;
+      tail.rotation.x = 0.14;
+      g.add(tail);
+    }
+
+    function makeBear(scarfMat) {
       const g = new THREE.Group();
-      blob(g, MAT_BEAR, 0, -0.5, 0, 0.62, 0.58, 0.55);
-      blob(g, MAT_BEAR, 0, 0.28, 0.02, 0.42);
-      blob(g, MAT_BEAR_DARK, -0.31, 0.55, 0, 0.17);
-      blob(g, MAT_BEAR_DARK, 0.31, 0.55, 0, 0.17);
-      blob(g, MAT_BEAR_MUZZLE, 0, 0.15, 0.31, 0.24, 0.2, 0.18);
-      blob(g, MAT_EYE, 0, 0.18, 0.48, 0.088);
-      blob(g, MAT_EYE, -0.16, 0.33, 0.37, 0.072);
-      blob(g, MAT_EYE, 0.16, 0.33, 0.37, 0.072);
-      blob(g, MAT_BEAR, -0.56, -0.46, 0.06, 0.19, 0.26, 0.19);
-      blob(g, MAT_BEAR, 0.56, -0.46, 0.06, 0.19, 0.26, 0.19);
-      blob(g, MAT_BEAR_DARK, -0.26, -1.02, 0.08, 0.22);
-      blob(g, MAT_BEAR_DARK, 0.26, -1.02, 0.08, 0.22);
+
+      /* 身体 + 头（头略大更幼态） */
+      blob(g, MAT_BEAR, 0, -0.52, 0, 0.64, 0.58, 0.56);
+      blob(g, MAT_BEAR, 0, 0.3, 0.02, 0.47);
+
+      /* 耳朵 + 粉嫩内耳 */
+      blob(g, MAT_BEAR_DARK, -0.34, 0.62, 0, 0.185);
+      blob(g, MAT_BEAR_DARK, 0.34, 0.62, 0, 0.185);
+      blob(g, MAT_BEAR_MUZZLE, -0.34, 0.62, 0.1, 0.1);
+      blob(g, MAT_BEAR_MUZZLE, 0.34, 0.62, 0.1, 0.1);
+
+      /* 口鼻 + 鼻子 + 微笑 */
+      blob(g, MAT_BEAR_MUZZLE, 0, 0.15, 0.34, 0.26, 0.21, 0.19);
+      blob(g, MAT_EYE, 0, 0.21, 0.5, 0.082, 0.066, 0.05);
+      const smile = smileMesh(0.095, MAT_EYE);
+      smile.position.set(0, 0.11, 0.49);
+      g.add(smile);
+
+      /* 大眼睛 + 高光 */
+      blob(g, MAT_EYE, -0.19, 0.37, 0.36, 0.098);
+      blob(g, MAT_EYE, 0.19, 0.37, 0.36, 0.098);
+      blob(g, MAT_EYE_W, -0.215, 0.41, 0.435, 0.034);
+      blob(g, MAT_EYE_W, 0.165, 0.41, 0.435, 0.034);
+
+      /* 腮红 */
+      blob(g, MAT_BLUSH_BEAR, -0.31, 0.24, 0.29, 0.085, 0.055, 0.045);
+      blob(g, MAT_BLUSH_BEAR, 0.31, 0.24, 0.29, 0.085, 0.055, 0.045);
+
+      /* 手臂微微张开，显得有精神 */
+      blob(g, MAT_BEAR, -0.59, -0.42, 0.14, 0.2, 0.28, 0.2);
+      blob(g, MAT_BEAR, 0.59, -0.42, 0.14, 0.2, 0.28, 0.2);
+
+      /* 脚掌 */
+      blob(g, MAT_BEAR_DARK, -0.27, -1.04, 0.12, 0.23, 0.18, 0.26);
+      blob(g, MAT_BEAR_DARK, 0.27, -1.04, 0.12, 0.23, 0.18, 0.26);
+
+      scarfAround(g, scarfMat, 0.35, 0.02);
       return g;
     }
 
-    function makePig() {
+    function makePig(scarfMat) {
       const g = new THREE.Group();
-      blob(g, MAT_PIG, 0, -0.5, 0, 0.66, 0.56, 0.56);
-      blob(g, MAT_PIG, 0, 0.26, 0.02, 0.42);
-      const earGeo = new THREE.ConeGeometry(0.16, 0.26, 5);
+
+      blob(g, MAT_PIG, 0, -0.52, 0, 0.6, 0.55, 0.54);
+      blob(g, MAT_PIG, 0, 0.3, 0.02, 0.47);
+
+      /* 耳朵 */
+      const earGeo = new THREE.ConeGeometry(0.19, 0.32, 6);
       const earL = new THREE.Mesh(earGeo, MAT_PIG_DARK);
-      earL.position.set(-0.27, 0.55, 0.02);
-      earL.rotation.z = 0.55;
+      earL.position.set(-0.29, 0.62, 0.02);
+      earL.rotation.z = 0.6;
+      earL.rotation.x = -0.15;
       g.add(earL);
       const earR = earL.clone();
-      earR.position.x = 0.27;
-      earR.rotation.z = -0.55;
+      earR.position.x = 0.29;
+      earR.rotation.z = -0.6;
       g.add(earR);
-      const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.21, 0.17, 18), MAT_PIG_SNOUT);
+
+      /* 猪鼻 + 鼻孔 */
+      const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.195, 0.15, 20), MAT_PIG_SNOUT);
       snout.position.set(0, 0.15, 0.38);
       snout.rotation.x = Math.PI / 2;
       g.add(snout);
-      blob(g, MAT_EYE, -0.062, 0.15, 0.5, 0.045);
-      blob(g, MAT_EYE, 0.062, 0.15, 0.5, 0.045);
-      blob(g, MAT_EYE, -0.17, 0.32, 0.36, 0.075);
-      blob(g, MAT_EYE, 0.17, 0.32, 0.36, 0.075);
+      blob(g, MAT_PIG_DARK, -0.058, 0.15, 0.462, 0.032, 0.045, 0.02);
+      blob(g, MAT_PIG_DARK, 0.058, 0.15, 0.462, 0.032, 0.045, 0.02);
+
+      /* 眼睛 + 高光 */
+      blob(g, MAT_EYE, -0.18, 0.38, 0.36, 0.095);
+      blob(g, MAT_EYE, 0.18, 0.38, 0.36, 0.095);
+      blob(g, MAT_EYE_W, -0.205, 0.42, 0.435, 0.033);
+      blob(g, MAT_EYE_W, 0.155, 0.42, 0.435, 0.033);
+
+      /* 微笑 + 腮红 */
+      blob(g, MAT_BLUSH_PIG, -0.32, 0.22, 0.28, 0.088, 0.055, 0.045);
+      blob(g, MAT_BLUSH_PIG, 0.32, 0.22, 0.28, 0.088, 0.055, 0.045);
+
+      /* 卷尾巴 */
       const tail = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.032, 8, 18), MAT_PIG_DARK);
       tail.position.set(0, -0.44, -0.55);
       tail.rotation.y = 0.5;
       g.add(tail);
-      blob(g, MAT_PIG_DARK, -0.24, -1.0, 0.06, 0.17);
-      blob(g, MAT_PIG_DARK, 0.24, -1.0, 0.06, 0.17);
+
+      /* 脚 */
+      blob(g, MAT_PIG_DARK, -0.26, -1.02, 0.1, 0.19, 0.16, 0.22);
+      blob(g, MAT_PIG_DARK, 0.26, -1.02, 0.1, 0.19, 0.16, 0.22);
+
+      scarfAround(g, scarfMat, 0.4, -0.22);
       return g;
     }
+
+    /* 四肢：带枢轴的腿，便于做步态摆动 */
+    function limb(parent, mat, x, y, z, len, rTop, rBot) {
+      const pivot = new THREE.Group();
+      pivot.position.set(x, y, z);
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, len, 10), mat);
+      m.position.y = -len / 2;
+      pivot.add(m);
+      const foot = new THREE.Mesh(new THREE.SphereGeometry(rBot * 1.25, 12, 10), mat);
+      foot.scale.set(1.15, 0.62, 1.5);
+      foot.position.set(0, -len, rBot * 0.5);
+      pivot.add(foot);
+      parent.add(pivot);
+      return pivot;
+    }
+
+    function makeRabbit() {
+      const g = new THREE.Group();
+
+      /* 四足横卧的身体：臀大、胸窄 */
+      blob(g, MAT_FUR_WHITE, 0, 0.76, -0.34, 0.34, 0.37, 0.43);
+      blob(g, MAT_FUR_WHITE, 0, 0.74, 0.06, 0.3, 0.33, 0.44);
+      blob(g, MAT_FUR_WHITE, 0, 0.72, 0.44, 0.21, 0.24, 0.23);
+
+      /* 头 + 口鼻 */
+      const head = new THREE.Group();
+      head.position.set(0, 0.98, 0.58);
+      g.add(head);
+      blob(head, MAT_FUR_WHITE, 0, 0.06, 0.02, 0.29, 0.27, 0.3);
+      blob(head, MAT_FUR_WHITE, 0, -0.04, 0.24, 0.17, 0.14, 0.16);
+      blob(head, MAT_NOSE, 0, -0.01, 0.34, 0.05, 0.04, 0.035);
+
+      /* 长耳朵（往后微倾） */
+      const earL = new THREE.Group();
+      earL.position.set(-0.13, 0.28, -0.02);
+      earL.rotation.set(-0.26, 0, 0.1);
+      blob(earL, MAT_FUR_WHITE, 0, 0.26, 0, 0.085, 0.3, 0.06);
+      blob(earL, MAT_FUR_PINK, 0, 0.26, 0.05, 0.045, 0.22, 0.03);
+      head.add(earL);
+      const earR = earL.clone();
+      earR.position.x = 0.13;
+      earR.rotation.z = -0.1;
+      head.add(earR);
+
+      /* 眼睛 + 高光 */
+      blob(head, MAT_EYE, -0.16, 0.09, 0.24, 0.068);
+      blob(head, MAT_EYE, 0.16, 0.09, 0.24, 0.068);
+      blob(head, MAT_EYE_W, -0.178, 0.112, 0.29, 0.023);
+      blob(head, MAT_EYE_W, 0.142, 0.112, 0.29, 0.023);
+
+      /* 尾巴（白色棉球） */
+      blob(g, MAT_FUR_WHITE, 0, 0.84, -0.78, 0.16);
+
+      /* 前后腿 */
+      const legs = [];
+      legs.push(limb(g, MAT_FUR_WHITE, 0.17, 0.52, 0.36, 0.38, 0.09, 0.078));
+      legs.push(limb(g, MAT_FUR_WHITE, -0.17, 0.52, 0.36, 0.38, 0.09, 0.078));
+      /* 后腿：大腿粗壮 + 脚掌长 */
+      [-1, 1].forEach(function (s, idx) {
+        const hip = new THREE.Group();
+        hip.position.set(s * 0.24, 0.52, -0.36);
+        g.add(hip);
+        blob(hip, MAT_FUR_WHITE, s * 0.04, -0.01, 0, 0.18, 0.22, 0.22);
+        const foot = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), MAT_FUR_WHITE);
+        foot.scale.set(1.2, 0.7, 1.9);
+        foot.position.set(s * 0.02, -0.3, 0.1);
+        hip.add(foot);
+        legs.push(hip);
+      });
+
+      g.userData.legs = [
+        { pivot: legs[0], phase: 0 },
+        { pivot: legs[1], phase: Math.PI },
+        { pivot: legs[2], phase: Math.PI },
+        { pivot: legs[3], phase: 0 },
+      ];
+      g.userData.head = head;
+      return g;
+    }
+
+    function makeRedPanda() {
+      const g = new THREE.Group();
+
+      /* 四足身体：背部略拱 */
+      blob(g, MAT_RP, 0, 0.6, -0.16, 0.33, 0.35, 0.48);
+      blob(g, MAT_RP, 0, 0.62, 0.26, 0.29, 0.31, 0.33);
+      blob(g, MAT_CREAM, 0, 0.36, 0.04, 0.25, 0.15, 0.34);
+
+      /* 头 */
+      const head = new THREE.Group();
+      head.position.set(0, 0.86, 0.6);
+      g.add(head);
+      blob(head, MAT_RP, 0, 0.04, 0, 0.29, 0.27, 0.29);
+
+      /* 圆耳朵 + 奶油内耳 */
+      blob(head, MAT_RP_DARK, -0.24, 0.26, -0.02, 0.13, 0.12, 0.08);
+      blob(head, MAT_RP_DARK, 0.24, 0.26, -0.02, 0.13, 0.12, 0.08);
+      blob(head, MAT_CREAM, -0.24, 0.27, 0.05, 0.065, 0.06, 0.04);
+      blob(head, MAT_CREAM, 0.24, 0.27, 0.05, 0.065, 0.06, 0.04);
+
+      /* 奶油口鼻 + 眼斑 */
+      blob(head, MAT_CREAM, 0, -0.09, 0.26, 0.15, 0.11, 0.1);
+      blob(head, MAT_CREAM, -0.16, 0.08, 0.21, 0.12, 0.1, 0.07);
+      blob(head, MAT_CREAM, 0.16, 0.08, 0.21, 0.12, 0.1, 0.07);
+      blob(head, MAT_EYE, 0, -0.04, 0.35, 0.045, 0.035, 0.03);
+
+      /* 眼睛 + 高光 */
+      blob(head, MAT_EYE, -0.16, 0.09, 0.27, 0.068);
+      blob(head, MAT_EYE, 0.16, 0.09, 0.27, 0.068);
+      blob(head, MAT_EYE_W, -0.178, 0.112, 0.32, 0.022);
+      blob(head, MAT_EYE_W, 0.142, 0.112, 0.32, 0.022);
+
+      /* 四肢 */
+      const legs = [];
+      legs.push(limb(g, MAT_RP_DARK, 0.22, 0.4, 0.34, 0.34, 0.088, 0.078));
+      legs.push(limb(g, MAT_RP_DARK, -0.22, 0.4, 0.34, 0.34, 0.088, 0.078));
+      legs.push(limb(g, MAT_RP_DARK, 0.24, 0.4, -0.4, 0.34, 0.095, 0.082));
+      legs.push(limb(g, MAT_RP_DARK, -0.24, 0.4, -0.4, 0.34, 0.095, 0.082));
+
+      /* 环纹大尾巴，向后上方翘 */
+      blob(g, MAT_RP, 0, 0.56, -0.64, 0.2, 0.19, 0.22);
+      blob(g, MAT_RP_DARK, 0, 0.66, -0.86, 0.19, 0.18, 0.2);
+      blob(g, MAT_RP, 0, 0.77, -1.05, 0.17, 0.17, 0.18);
+      blob(g, MAT_RP_DARK, 0, 0.88, -1.2, 0.15, 0.15, 0.15);
+
+      g.userData.legs = [
+        { pivot: legs[0], phase: 0 },
+        { pivot: legs[1], phase: Math.PI },
+        { pivot: legs[2], phase: Math.PI },
+        { pivot: legs[3], phase: 0 },
+      ];
+      g.userData.head = head;
+      return g;
+    }
+
+    const critterGroup = new THREE.Group();
+    scene.add(critterGroup);
+    const critters = [];
+
+    (function buildCritters() {
+      const plan = [
+        ['rabbit', 13.2, 0.4, 0.062, 0.72],
+        ['rabbit', 18.0, 2.6, -0.048, 0.78],
+        ['rabbit', 23.6, 4.5, 0.04, 0.84],
+        ['rabbit', 28.5, 1.3, -0.034, 0.9],
+        ['panda', 15.4, 3.8, -0.05, 0.76],
+        ['panda', 21.0, 5.4, 0.042, 0.82],
+        ['panda', 26.4, 0.9, -0.03, 0.88],
+      ];
+      plan.forEach(function (p) {
+        const g = p[0] === 'rabbit' ? makeRabbit() : makeRedPanda();
+        g.scale.setScalar(p[4]);
+        critterGroup.add(g);
+        critters.push({
+          g: g, rad: p[1], ang0: p[2], spd: p[3],
+          phase: Math.random() * 6.283,
+          gait: 7.0 + Math.random() * 2.2,
+          bob: 0.045 + Math.random() * 0.02,
+          yaw: Math.random() * 6.283,
+        });
+      });
+    })();
 
     /* 挂件与照片布点：方位角等分 + 抖动，高度按跨步序列打散，均匀但看不出规律 */
     function wrapPi(x) {
@@ -1084,7 +1483,7 @@
 
     function addToy(kind) {
       const g = new THREE.Group();
-      g.add(kind === 'bear' ? makeBear() : makePig());
+      g.add(kind === 'bear' ? makeBear(MAT_SCARF_BEAR) : makePig(MAT_SCARF_PIG));
 
       const scale = 0.8 + Math.random() * 0.22;
       g.scale.setScalar(scale);
@@ -1166,7 +1565,7 @@
       if (photos.length >= PHOTO_LIMIT) return false;
 
       const tex = polaroidTexture(img);
-      const w = 2.5 * (0.88 + Math.random() * 0.18);
+      const w = 2.15 * (0.9 + Math.random() * 0.16);
       const h = w * 1.21;
       const geo = new THREE.PlaneGeometry(w, h);
       const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
@@ -1875,6 +2274,185 @@
 
     /* ---------------------------- 渲染循环 ---------------------------- */
 
+    /* ---------------------- 开场演出：礼盒 → 星光螺旋 → 白光 → 荧光汇聚成树 ---------------------- */
+
+    const introSeq = { start: performance.now(), skip: false };
+    let introSpin = 0;
+    let introConverge = 1;
+
+    function clamp01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+    function easeOutCubic(x) { return 1 - Math.pow(1 - x, 3); }
+    function easeInOutCubic(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+
+    const flashEl = document.getElementById('flash');
+
+    const introGroup = new THREE.Group();
+    scene.add(introGroup);
+
+    const giftGreen = new THREE.MeshStandardMaterial({ color: 0x279b57, roughness: 0.45, metalness: 0.16, transparent: true, opacity: 1 });
+    const giftGold = new THREE.MeshStandardMaterial({ color: 0xf6c85f, roughness: 0.28, metalness: 0.6, emissive: 0x6a4708, transparent: true, opacity: 1 });
+
+    const giftBody = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.4, 4.4), giftGreen);
+    giftBody.position.y = 1.7;
+    introGroup.add(giftBody);
+
+    const giftLid = new THREE.Mesh(new THREE.BoxGeometry(4.85, 0.8, 4.85), giftGreen);
+    giftLid.position.y = 3.8;
+    introGroup.add(giftLid);
+
+    [[0.66, 3.44, 4.48], [4.48, 3.44, 0.66]].forEach(function (s) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(s[0], s[1], s[2]), giftGold);
+      m.position.y = 1.7;
+      introGroup.add(m);
+    });
+    [[0.66, 0.86, 4.9], [4.9, 0.86, 0.66]].forEach(function (s) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(s[0], s[1], s[2]), giftGold);
+      m.position.y = 3.8;
+      giftLid.add(m);
+      m.position.y = 0;
+    });
+
+    /* 缎带蝴蝶结 */
+    [-1, 1].forEach(function (s) {
+      const bow = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 12), giftGold);
+      bow.scale.set(1.3, 0.7, 0.45);
+      bow.position.set(s * 0.58, 4.4, 0);
+      bow.rotation.z = s * 0.45;
+      introGroup.add(bow);
+    });
+    const knot = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), giftGold);
+    knot.position.y = 4.32;
+    introGroup.add(knot);
+
+    const boxGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: haloTexture, color: 0xe6fff0, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending,
+    }));
+    boxGlow.position.y = 3.4;
+    boxGlow.scale.setScalar(10);
+    introGroup.add(boxGlow);
+
+    /* 礼盒脚下的萤绿光圈（临时填掉地面暗洞） */
+    const groundGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: haloTexture, color: 0x8bff9e, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending,
+    }));
+    groundGlow.position.set(0, 0.15, 0);
+    groundGlow.scale.set(26, 26, 1);
+    groundGlow.material.rotation = 0;
+    scene.add(groundGlow);
+
+    /* 开场期间藏好树与装饰 */
+    treeGroup.visible = false;
+    starGroup.visible = false;
+    photoGroup.visible = false;
+    toyGroup.visible = false;
+    critterGroup.visible = false;
+
+    window.addEventListener('pointerdown', function () {
+      if (intro.active) introSeq.skip = true;
+    }, { capture: true });
+
+    function updateIntro(dt) {
+      let se = (performance.now() - introSeq.start) / 1000;
+      if (introSeq.skip) se = Math.max(se, 5.7);
+
+      /* 礼盒：弹入 → 开盖 → 淡出 */
+      const boxIn = clamp01((se - 0.12) / 0.78);
+      const boxOut = clamp01((se - 2.08) / 0.5);
+      introGroup.visible = se < 2.62;
+      if (introGroup.visible) {
+        const pop = 0.16 + 0.84 * easeOutCubic(boxIn) + Math.sin(boxIn * Math.PI) * 0.13;
+        introGroup.scale.setScalar(pop);
+        introGroup.rotation.y = Math.sin(se * 1.4) * 0.06 + se * 0.1;
+        introGroup.position.y = Math.sin(se * 3.0) * 0.05 * (1 - boxOut);
+        const lid = easeOutCubic(clamp01((se - 0.98) / 0.95));
+        giftLid.position.y = 3.8 + lid * 1.7;
+        giftLid.rotation.z = lid * 0.38;
+        giftLid.rotation.x = lid * 0.12;
+        giftGreen.opacity = 1 - boxOut;
+        giftGold.opacity = 1 - boxOut;
+        boxGlow.material.opacity = clamp01((se - 0.8) / 0.6) * (1 - clamp01((se - 1.85) / 0.4)) * 0.9;
+        boxGlow.scale.setScalar(9 + lid * 6);
+      }
+      groundGlow.material.opacity = clamp01((se - 0.2) / 0.8) * (1 - clamp01((se - 2.4) / 1.2)) * 0.55;
+
+      /* 星光从盒中升起，先是一束螺旋光柱 */
+      const helixUp = clamp01((se - 1.05) / 1.4);
+      const conv = clamp01((se - 2.95) / 1.95);
+      const cv = 1 - easeInOutCubic(conv);
+      treeGroup.visible = se >= 1.05;
+      treeGroup.scale.setScalar(0.9 + 0.1 * helixUp);
+      introConverge = cv;
+      introSpin = (1 - conv) * 0.55 + (1 - helixUp) * 0.35;
+
+      materials.forEach(function (m) {
+        m.uniforms.uConverge.value = cv;
+        m.uniforms.uRise.value = 0.12 + 0.88 * helixUp;
+      });
+
+      /* 白光绽开 */
+      const fin = clamp01((se - 2.72) / 0.4);
+      const fout = clamp01((se - 3.25) / 0.9);
+      flashEl.style.opacity = (fin * (1 - fout) * 0.96).toFixed(3);
+
+      /* 树顶星在汇聚末段点亮 */
+      const stq = clamp01((se - 4.55) / 0.8);
+      starGroup.visible = se > 4.5;
+      if (starGroup.visible) {
+        const over = 1 + Math.sin(clamp01(stq) * Math.PI) * 0.32;
+        starGroup.scale.setScalar(Math.max(0.001, (0.05 + 0.95 * easeOutCubic(stq)) * over));
+      }
+
+      /* 装饰随后现身 */
+      photoGroup.visible = se > 4.85;
+      toyGroup.visible = se > 4.85;
+      critterGroup.visible = se > 5.0;
+
+      /* 镜头：贴近礼盒 → 退后看星光升起 → 拉开看荧光汇聚 → 定住在成树的构图 */
+      if (se < 1.5) {
+        const q = easeInOutCubic(clamp01(se / 1.5));
+        orbit.radius = 18.5 - 0.8 * q;
+        orbit.phi = 1.42 - 0.02 * q;
+        orbit.target.y = 2.6 + 0.6 * q;
+      } else if (se < 2.85) {
+        const q = easeInOutCubic(clamp01((se - 1.5) / 1.35));
+        orbit.radius = 17.7 + 13.5 * q;
+        orbit.phi = 1.40 - 0.05 * q;
+        orbit.target.y = 3.2 + 4.6 * q;
+      } else if (se < 3.9) {
+        const q = easeOutCubic(clamp01((se - 2.85) / 1.05));
+        orbit.radius = 31.2 + 31 * q;
+        orbit.phi = 1.35 - 0.25 * q;
+        orbit.target.y = 7.8 + 1.6 * q;
+      } else if (se < 5.7) {
+        const q = easeInOutCubic(clamp01((se - 3.9) / 1.8));
+        orbit.radius = 62.2 - 8.2 * q;
+        orbit.phi = 1.10 + 0.04 * q;
+        orbit.target.y = 9.4 + (TREE.height * 0.48 - 9.4) * q;
+      }
+
+      if (se > 3.4) document.body.classList.remove('opening');
+
+      if (se >= 5.7) {
+        intro.active = false;
+        introSpin = 0;
+        introConverge = 0;
+        materials.forEach(function (m) { m.uniforms.uConverge.value = 0; });
+        orbit.radius = 54;
+        orbit.phi = 1.14;
+        orbit.target.y = TREE.height * 0.48;
+        flashEl.style.opacity = '0';
+        introGroup.visible = false;
+        treeGroup.visible = true;
+        starGroup.visible = true;
+        starGroup.scale.setScalar(1);
+        photoGroup.visible = true;
+        toyGroup.visible = true;
+        critterGroup.visible = true;
+        document.body.classList.remove('opening');
+      }
+      return 0;
+    }
+
     const loadingEl = document.getElementById('loading');
     let firstFrame = true;
 
@@ -1888,14 +2466,21 @@
       if (snowMaterial) snowMaterial.uniforms.uTime.value = t;
       if (floorMaterial) floorMaterial.uniforms.uTime.value = t;
 
-      disperse.value += (disperse.target - disperse.value) * Math.min(dt * 3.2, 1);
-      const d = disperse.value;
+      let d;
+      if (intro.active) {
+        d = updateIntro(dt);
+        disperse.value = d;
+        disperse.target = 0;
+      } else {
+        disperse.value += (disperse.target - disperse.value) * Math.min(dt * 3.2, 1);
+        d = disperse.value;
+      }
       materials.forEach(function (m) { m.uniforms.uDisperse.value = d; });
 
       if (coreMat) {
         coreMat.uniforms.uDisperse.value = d;
         coreMat.depthWrite = d < 0.4;
-        coreMesh.visible = d < 0.995;
+        coreMesh.visible = d < 0.995 && introConverge < 0.35;
       }
 
       for (let i = 0; i < photos.length; i++) {
@@ -1912,6 +2497,7 @@
         const toy = toys[k];
         const g = toy.group;
         g.position.copy(toy.base).addScaledVector(toy.dir, d);
+        g.position.y += Math.sin(t * 1.7 + toy.phase) * 0.1 * (1 - d);
         g.rotation.y = Math.atan2(
           camera.position.x - g.position.x,
           camera.position.z - g.position.z
@@ -1920,13 +2506,41 @@
         g.rotation.x = Math.cos(t * 0.62 + toy.phase) * 0.06 * (1 - d * 0.5);
       }
 
-      if (intro.active) {
-        const prog = Math.min((performance.now() - intro.start) / 2600, 1);
-        const e = 1 - Math.pow(1 - prog, 3);
-        orbit.radius = intro.from + (intro.to - intro.from) * e;
-        orbit.phi = intro.phiFrom + (1.14 - intro.phiFrom) * e;
-        if (prog >= 1) intro.active = false;
-      } else if (!orbit.dragging) {
+      /* 地面小兔子 / 小熊猫：绕树游走 + 四足步态 */
+      for (let ci = 0; ci < critters.length; ci++) {
+        const c = critters[ci];
+        const pos = function (tt) {
+          const rr = c.rad + Math.sin(tt * 0.23 + c.phase) * 1.6;
+          const aa = c.ang0 + c.spd * tt + Math.sin(tt * 0.31 + c.phase * 1.7) * 0.34;
+          return { x: Math.cos(aa) * rr, z: Math.sin(aa) * rr, r: rr, a: aa };
+        };
+        const p0 = pos(t);
+        const p1 = pos(t + 0.12);
+        const speed = Math.hypot(p1.x - p0.x, p1.z - p0.z) / 0.12;
+        const heading = Math.atan2(p1.x - p0.x, p1.z - p0.z);
+
+        c.yaw += wrapPi(heading - c.yaw) * Math.min(dt * 4.5, 1);
+        c.g.rotation.y = c.yaw;
+
+        const stride = t * c.gait + c.phase;
+        const bob = Math.abs(Math.sin(stride)) * c.bob * Math.min(speed / 1.2, 1.4);
+        c.g.position.set(p0.x, bob, p0.z);
+        c.g.rotation.z = Math.sin(stride) * 0.03;
+        c.g.rotation.x = Math.cos(stride) * 0.018;
+
+        const legs = c.g.userData.legs;
+        if (legs) {
+          for (let li = 0; li < legs.length; li++) {
+            legs[li].pivot.rotation.x = Math.sin(stride + legs[li].phase) * 0.42;
+          }
+        }
+        if (c.g.userData.head) {
+          c.g.userData.head.rotation.x = Math.sin(stride * 0.5 + c.phase) * 0.08;
+          c.g.userData.head.rotation.y = Math.sin(stride * 0.4 + c.phase) * 0.06;
+        }
+      }
+
+      if (!intro.active && !orbit.dragging) {
         orbit.theta += orbit.autoSpeed * dt;
       }
 
@@ -1945,7 +2559,7 @@
       starHalo.scale.setScalar(11 * (1 + Math.sin(t * 1.1) * 0.08));
       starHalo.material.opacity = 0.26 + Math.sin(t * 1.4) * 0.08;
 
-      treeGroup.rotation.y = Math.sin(t * 0.22) * 0.055 * (1 - d * 0.8);
+      treeGroup.rotation.y = Math.sin(t * 0.22) * 0.055 * (1 - d * 0.8) + introSpin;
       treeGroup.position.y = Math.sin(t * 0.6) * 0.15;
 
       applyCamera();
