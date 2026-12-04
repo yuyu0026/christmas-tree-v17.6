@@ -1902,6 +1902,7 @@
       master: null,
       timer: null,
       playing: false,
+      silent: false,
       nextTime: 0,
       index: 0,
       beat: 0,
@@ -1923,6 +1924,7 @@
       });
       audio.el = el;
       audio.playing = false;
+      audio.silent = false;
     }
 
     /* 若仓库里有 music/1.(mp3|m4a|ogg|wav)，自动把它当默认曲目 */
@@ -2057,64 +2059,79 @@
       b.textContent = on ? '🔕 音乐播放中' : '🔔 背景音乐';
     }
 
-    /* 打开就自动放：先试静音自动播放，被浏览器拦下就等第一次点触立刻出声 */
-    function autoplayMusic() {
-      const el = audio.el;
-      if (!el) return;
+    /* 音量淡入（从 0 爬到 target，约 0.7s） */
+    function fadeVolume(el, target) {
+      let v = 0;
+      el.volume = 0;
+      const id = window.setInterval(function () {
+        v = Math.min(target, v + 0.05);
+        el.volume = v;
+        if (v >= target) window.clearInterval(id);
+      }, 45);
+    }
 
-      const audible = function () {
+    /* 等第一次点触/按键：把声音放开 */
+    function armSoundOn() {
+      const names = ['pointerdown', 'touchstart', 'keydown'];
+      const kick = function (ev) {
+        if (ev && ev.target && ev.target.closest && ev.target.closest('.btn')) return;
+        names.forEach(function (n) { window.removeEventListener(n, kick, true); });
+        const el = audio.el;
+        if (!el) return;
+        audio.silent = false;
         el.muted = false;
-        el.volume = 0.8;
         const p = el.play();
         if (p && p.catch) p.catch(function () {});
         audio.playing = true;
         setMusicUI(true);
+        fadeVolume(el, 0.8);
       };
+      names.forEach(function (n) { window.addEventListener(n, kick, true); });
+    }
 
-      const waitFirstTouch = function () {
-        const names = ['pointerdown', 'touchstart', 'keydown'];
-        const kick = function (ev) {
-          if (ev && ev.target && ev.target.closest && ev.target.closest('.btn')) return;
-          names.forEach(function (n) { window.removeEventListener(n, kick, true); });
-          audible();
-        };
-        names.forEach(function (n) { window.addEventListener(n, kick, true); });
-      };
+    /* 打开就自动放：先试无声自动播放（浏览器基本都允许），
+       一有动静就淡入声音；若连无声都被拦，就等第一次点触直接出声 */
+    function autoplayMusic() {
+      const el = audio.el;
+      if (!el) return;
 
       el.muted = true;
       el.volume = 0;
       const pr = el.play();
-      if (!pr || !pr.then) { audible(); return; }
 
-      pr.then(function () {
+      if (!pr || !pr.then) {
+        el.muted = false;
+        el.volume = 0.8;
         audio.playing = true;
         setMusicUI(true);
-        const names = ['pointerdown', 'touchstart', 'keydown'];
-        const unmute = function (ev) {
-          if (ev && ev.target && ev.target.closest && ev.target.closest('.btn')) return;
-          names.forEach(function (n) { window.removeEventListener(n, unmute, true); });
-          let v = 0;
-          el.muted = false;
-          el.volume = 0;
-          const id = window.setInterval(function () {
-            v = Math.min(0.8, v + 0.05);
-            el.volume = v;
-            if (v >= 0.8) window.clearInterval(id);
-          }, 45);
-        };
-        names.forEach(function (n) { window.addEventListener(n, unmute, true); });
+        return;
+      }
+
+      pr.then(function () {
+        audio.silent = true;
+        armSoundOn();
+        window.setTimeout(function () {
+          if (audio.silent) flashHint('点一下屏幕，音乐就响');
+        }, 1600);
       }).catch(function () {
         el.muted = false;
         el.volume = 0.8;
-        waitFirstTouch();
+        armSoundOn();
+        window.setTimeout(function () {
+          if (!audio.playing) flashHint('点一下屏幕，音乐就响');
+        }, 1600);
       });
     }
 
     function startMusic() {
       if (audio.el) {
+        const wasSilent = audio.silent;
+        audio.silent = false;
         audio.el.currentTime = audio.el.currentTime || 0;
+        audio.el.muted = false;
         const p = audio.el.play();
         if (p && p.catch) p.catch(function () {});
+        if (wasSilent || !audio.el.volume) fadeVolume(audio.el, 0.8);
         audio.playing = true;
         return true;
       }
@@ -2139,6 +2156,7 @@
       if (audio.el) {
         audio.el.pause();
         audio.playing = false;
+        audio.silent = false;
         return;
       }
       if (!audio.ctx) return;
