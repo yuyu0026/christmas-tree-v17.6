@@ -827,7 +827,7 @@
         col[i * 3 + 2] = tmpColor.b;
 
         phase[i] = Math.random();
-        scale[i] = 0.5 + Math.random() * 1.4;
+        scale[i] = 0.62 + Math.random() * 1.55;
         speed[i] = 1.1 + Math.random() * 3.2;
       }
 
@@ -842,7 +842,7 @@
       const mat = new THREE.ShaderMaterial({
         uniforms: {
           uTime: { value: 0 },
-          uSize: { value: 0.55 },
+          uSize: { value: 0.95 },
           uPixelRatio: { value: renderer.getPixelRatio() },
           uArea: { value: SNOW_AREA },
         },
@@ -878,7 +878,7 @@
           '  float d = length(p);',
           '  if (d > 0.5) discard;',
           '  float a = pow(1.0 - d * 2.0, 1.7);',
-          '  gl_FragColor = vec4(vColor, a * 0.45);',
+          '  gl_FragColor = vec4(vColor, a * 0.5);',
           '}'
         ].join('\n'),
         transparent: true,
